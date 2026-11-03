@@ -30,7 +30,7 @@ export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtro
         return (
           <label
             key={p.valor}
-            className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
+            className={`relative inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
               elegido ? 'bg-accion font-medium text-on-accion' : 'bg-suave text-ink hover:bg-emerald-50'
             }`}
           >
