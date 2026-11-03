@@ -1,0 +1,14 @@
+# Cabeceras de seguridad para Netlify y Cloudflare Pages (Vercel usa vercel.json).
+# Si cambias el proyecto de Supabase, actualiza connect-src aquí y en vercel.json.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mhvzuhpcguaresgibjei.supabase.co wss://mhvzuhpcguaresgibjei.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# El service worker se revisa en cada visita para que las actualizaciones lleguen.
+/sw.js
+  Cache-Control: no-cache

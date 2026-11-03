@@ -47,6 +47,10 @@ No hace falta `.env`: la URL del proyecto y la clave **publicable** (pública po
 
 La PWA necesita HTTPS. `npm run build` deja todo en `dist/`; cualquier hosting estático sirve (Vercel, Netlify, Cloudflare Pages).
 
+Cabeceras de seguridad (HSTS, CSP, anti-iframe, etc.): ya vienen en `public/_headers` (Netlify y Cloudflare Pages) y en `vercel.json` (Vercel). Si cambias el proyecto de Supabase, actualiza `connect-src` en los dos. Nunca publiques con `npm run dev`: sirve el código fuente y no es para internet.
+
+Vigilar intentos de clave (SQL Editor): `select * from privado.registro_intentos order by momento desc limit 50;` muestra aciertos y fallos con IP y navegador; `select * from privado.intentos_clave;` muestra si hay un bloqueo activo y cuántos intentos se rechazaron durante bloqueos. Muchos fallos seguidos desde una IP que no es del bar = alguien probando claves: cambia la clave con `npm run clave`.
+
 En cada celular: abrir la dirección, entrar una vez **con internet** y usar "Agregar a pantalla de inicio". Desde ahí se puede registrar aunque no haya internet; lo registrado se envía solo al volver la conexión, y el panel muestra la última copia guardada.
 
 ## Pruebas (bots)
@@ -57,12 +61,12 @@ En cada celular: abrir la dirección, entrar una vez **con internet** y usar "Ag
 | `npm test` | Vitest: validaciones, cálculos, filtros, render de pantallas |
 | `npm run test:e2e` | Playwright en celular y escritorio: panel y filtros sin login, registrar con clave (venta, gastos, banco, cierre), sin internet, anular con sesión, cerrar sesión, Data API caída. Supabase simulado (no toca la base). Primera vez: `npm run e2e:preparar` |
 | `npm run probar:api` | La API publicada como la ve el celular: panel público responde, tablas cerradas al público, registro de cuentas cerrado |
-| `tests/sql/rpc_pruebas.sql` | 31 pruebas de las RPC (incluida `panel_publico` y el bloqueo de ambas claves) y la seguridad en la base real, dentro de una transacción que se revierte sola |
+| `tests/sql/rpc_pruebas.sql` | 37 pruebas de las RPC (incluida `panel_publico`, el bloqueo escalonado de ambas claves y el registro de intentos) y la seguridad en la base real, dentro de una transacción que se revierte sola |
 
 En Claude Code: `/verificar` lanza los bots `tester-frontend` y `tester-backend` en paralelo.
 
 ## Qué hay en Supabase
 
-- Migraciones: `esquema_inicial_bar`, `cambios_formulario`, `dashboard_lectura` (políticas para login por correo; la app ya no las usa), `panel_caja` (reemplazada) y `panel_publico` (datos del panel sin clave). Copias en `data/migrations/`.
+- Migraciones: `esquema_inicial_bar`, `cambios_formulario`, `dashboard_lectura` (políticas para login por correo; la app ya no las usa), `panel_caja` (reemplazada), `panel_publico` (datos del panel sin clave) y `vigilancia_claves` (bloqueo escalonado y registro de intentos). Copias en `data/migrations/`.
 - Histórico del cuaderno: 61 movimientos (`fuente = 'cuaderno'`, 1-feb a 29-may-2026), caja final $0.00. Las filas dudosas tienen `revisar` y su nota (filtro "Solo por revisar").
 - El registro 12 del cuaderno ("Rectificar venta de 21-02", −$12.50) era un ajuste; se cargó como *Otro gasto* para que el saldo cuadre.

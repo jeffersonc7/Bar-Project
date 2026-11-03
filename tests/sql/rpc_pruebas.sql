@@ -37,7 +37,7 @@ begin
   -- Claves de prueba (solo existen dentro de esta transacción).
   update public.ajustes set valor = extensions.crypt('1234', extensions.gen_salt('bf', 4)) where clave = 'clave_bar_hash';
   update public.ajustes set valor = extensions.crypt('admin-123', extensions.gen_salt('bf', 4)) where clave = 'clave_admin_hash';
-  update privado.intentos_clave set fallos = 0, bloqueado_hasta = null;
+  update privado.intentos_clave set fallos = 0, bloqueos = 0, bloqueado_hasta = null;
   select efectivo_en_caja into caja0 from public.v_caja;
 
   -- 1. Menú de categorías
@@ -186,6 +186,49 @@ begin
   end loop;
   r := public.anular_movimiento('admin-123', mov_id, 'Prueba', 'Prueba');
   assert r ->> 'codigo' = 'bloqueado', 'bloqueo de la clave admin tras 5 fallos: ' || r;
+  ok := ok + 1;
+
+  -- 24c. Bloqueo escalonado: el segundo bloqueo seguido dura el doble (30 min)
+  update privado.intentos_clave set bloqueado_hasta = now() - interval '1 second' where ambito = 'bar';
+  for i in 1..5 loop
+    r := public.resumen_caja('9999');
+  end loop;
+  assert (select bloqueos = 2 and bloqueado_hasta = now() + interval '30 minutes'
+          from privado.intentos_clave where ambito = 'bar'), 'segundo bloqueo seguido debe durar 30 min';
+  ok := ok + 1;
+
+  -- 24d. Tope del bloqueo: nunca más de 2 h
+  update privado.intentos_clave set bloqueos = 10, bloqueado_hasta = now() - interval '1 second' where ambito = 'bar';
+  for i in 1..5 loop
+    r := public.resumen_caja('9999');
+  end loop;
+  assert (select bloqueado_hasta = now() + interval '2 hours'
+          from privado.intentos_clave where ambito = 'bar'), 'el bloqueo no debe pasar de 2 h';
+  ok := ok + 1;
+
+  -- 24e. Durante el bloqueo solo se cuenta (no se llena el registro); un acierto reinicia todo
+  r := public.resumen_caja('9999');
+  assert r ->> 'codigo' = 'bloqueado'
+     and (select rechazados_en_bloqueo > 0 from privado.intentos_clave where ambito = 'bar'),
+     'intentos durante el bloqueo deben contarse: ' || r;
+  ok := ok + 1;
+  update privado.intentos_clave set bloqueado_hasta = now() - interval '1 second' where ambito = 'bar';
+  r := public.resumen_caja('1234');
+  assert (r ->> 'ok')::boolean
+     and (select fallos = 0 and bloqueos = 0 and bloqueado_hasta is null from privado.intentos_clave where ambito = 'bar'),
+     'un acierto debe reiniciar el bloqueo: ' || r;
+  ok := ok + 1;
+
+  -- 24f. Registro de intentos para vigilar actividad sospechosa (aciertos y fallos, sin los rechazados en bloqueo)
+  assert (select count(*) from privado.registro_intentos
+          where momento = now() and ambito = 'bar' and resultado = 'clave_invalida') >= 15
+     and exists (select 1 from privado.registro_intentos where momento = now() and ambito = 'bar' and resultado = 'ok')
+     and exists (select 1 from privado.registro_intentos where momento = now() and ambito = 'admin' and resultado = 'clave_invalida'),
+     'el registro de intentos debe guardar aciertos y fallos';
+  ok := ok + 1;
+  assert not has_table_privilege('anon', 'privado.registro_intentos', 'select')
+     and not has_function_privilege('anon', 'privado.registrar_intento(text,text)', 'execute'),
+     'el público no debe ver el registro de intentos';
   ok := ok + 1;
 
   -- 25-28. Permisos y RLS

@@ -99,9 +99,9 @@ export function esProblemaDeClave(codigo: string): boolean {
 export function mensajeDeClave(respuesta: RespuestaError): string {
   switch (respuesta.codigo) {
     case 'clave_invalida':
-      return 'Clave incorrecta. Después de 5 intentos fallidos se bloquea por 15 minutos.'
+      return 'Clave incorrecta. Después de 5 intentos fallidos se bloquea al menos 15 minutos.'
     case 'bloqueado':
-      return 'Hubo demasiados intentos con clave incorrecta. Espera 15 minutos e intenta de nuevo.'
+      return 'Hubo demasiados intentos con clave incorrecta. La clave está bloqueada un tiempo (15 minutos o más si se repite); intenta más tarde.'
     case 'clave_no_configurada':
       return 'La clave todavía no está configurada. Pide al administrador que la configure.'
     default:
