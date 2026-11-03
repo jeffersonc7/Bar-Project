@@ -57,12 +57,20 @@ export function escalaLimpia(maximo: number, intervalos = 4): { tope: number; ma
   return { tope, marcas }
 }
 
-export function Leyenda({ elementos }: { elementos: { texto: string; color: string }[] }) {
+export function Leyenda({ elementos }: { elementos: { texto: string; color: string; trazo?: 'linea' | 'discontinua' }[] }) {
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-2">
       {elementos.map((e) => (
         <li key={e.texto} className="flex items-center gap-1.5">
-          <span className="size-2.5 shrink-0 rounded-sm" style={{ background: e.color }} aria-hidden="true" />
+          {e.trazo ? (
+            <span
+              className="w-4 shrink-0"
+              style={{ borderTop: `${e.trazo === 'linea' ? 2 : 1.5}px ${e.trazo === 'linea' ? 'solid' : 'dashed'} ${e.color}` }}
+              aria-hidden="true"
+            />
+          ) : (
+            <span className="size-2.5 shrink-0 rounded-sm" style={{ background: e.color }} aria-hidden="true" />
+          )}
           {e.texto}
         </li>
       ))}
@@ -101,6 +109,8 @@ export function TablaDatos({ columnas, filas }: { columnas: string[]; filas: (st
 export function MarcoGrafico({
   titulo,
   detalle,
+  cifra,
+  contexto,
   leyenda,
   tabla,
   descripcionAccesible,
@@ -108,6 +118,10 @@ export function MarcoGrafico({
 }: {
   titulo: string
   detalle?: ReactNode
+  /** El dato clave del gráfico, grande, encima de él (se lee sin interpretar el dibujo). */
+  cifra?: string
+  /** Contexto de la cifra en la misma línea. */
+  contexto?: ReactNode
   leyenda?: ReactNode
   tabla?: ReactNode
   descripcionAccesible: string
@@ -119,6 +133,12 @@ export function MarcoGrafico({
         <h3 className="font-semibold">{titulo}</h3>
         {detalle && <p className="mt-0.5 text-sm text-ink-2">{detalle}</p>}
       </figcaption>
+      {cifra && (
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="cifras text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">{cifra}</span>
+          {contexto && <span className="text-sm text-ink-2">{contexto}</span>}
+        </p>
+      )}
       {leyenda}
       <div className="mt-3" role="img" aria-label={descripcionAccesible}>
         {children}
@@ -167,7 +187,8 @@ export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[];
           cursor={{ stroke: colores.eje }}
           content={(p) => <ContenidoTooltip {...p} titulo={(t) => fechaConAnio(isoDe(Number(t)))} />}
         />
-        {fondo !== null && <ReferenceLine y={fondo} stroke={colores.texto} strokeWidth={1} />}
+        {/* La cifra del fondo no se muestra (es una referencia interna): la leyenda dice qué significa la línea. */}
+        {fondo !== null && <ReferenceLine y={fondo} stroke={colores.texto} strokeWidth={1.5} strokeDasharray="5 4" />}
         <Area
           type="stepAfter"
           dataKey="saldo"
@@ -320,5 +341,40 @@ export function BarrasHorizontales({
         </li>
       ))}
     </ul>
+  )
+}
+
+/* ---------- Reparto del total en una sola barra (cada parte, su porcentaje) ---------- */
+
+export function BarraReparto({
+  filas,
+}: {
+  filas: { clave: string | number; etiqueta: string; valor: number; color: string; parte: number; detalle?: string }[]
+}) {
+  return (
+    <div>
+      {/* Una sola escala (el total): las partes chicas tienen un ancho mínimo para que se vean. */}
+      <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {filas.map((f) => (
+          <div key={f.clave} className="min-w-1.5" style={{ flexGrow: f.valor, flexBasis: 0, background: f.color }} />
+        ))}
+      </div>
+      <ul className="mt-4 divide-y divide-grid">
+        {filas.map((f) => (
+          <li key={f.clave} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+            <span className="flex min-w-0 items-center gap-2 text-ink">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: f.color }} aria-hidden="true" />
+              <span className="truncate" title={f.etiqueta}>
+                {f.etiqueta}
+              </span>
+            </span>
+            <span className="cifras flex shrink-0 items-baseline gap-3">
+              <span className="font-semibold text-ink">{dinero(f.valor)}</span>
+              <span className="w-9 text-right text-muted">{Math.round(f.parte * 100)}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

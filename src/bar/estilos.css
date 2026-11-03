@@ -28,6 +28,16 @@
   --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
 }
 
+/*
+ * Movimiento: una sola curva para todo (rápida al empezar, suave al llegar). Las transiciones de
+ * Tailwind (transition-colors, etc.) la usan por defecto; las entradas de hojas y cajones también.
+ */
+@theme {
+  --ease-bar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 :root {
   color-scheme: light;
   --paper: #ffffff;
@@ -49,6 +59,9 @@
   --line: #e7e5e4;
   --ok: #15803d;
   --alerta: #b45309;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 180ms;
+  --medio: 220ms;
 }
 
 html {
@@ -118,10 +131,10 @@ textarea {
 
 @media (prefers-reduced-motion: no-preference) {
   .desliza-izq[open] {
-    animation: desliza-izq 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-izq var(--medio) var(--curva);
   }
   .desliza-der[open] {
-    animation: desliza-der 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-der var(--medio) var(--curva);
   }
   @keyframes desliza-izq {
     from {
@@ -136,7 +149,7 @@ textarea {
     }
   }
   .sube {
-    animation: sube 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sube var(--medio) var(--curva);
   }
   @keyframes sube {
     from {
@@ -149,7 +162,7 @@ textarea {
     }
   }
   .aparece {
-    animation: aparece 200ms ease-out;
+    animation: aparece var(--rapido) var(--curva);
   }
   @keyframes aparece {
     from {

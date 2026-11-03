@@ -43,9 +43,13 @@ export function coloresGrafico(oscuro: boolean): ColoresGrafico {
       }
 }
 
-/** Color fijo de cada categoría de gasto según su orden por id (6 categorías hoy, 8 colores como máximo). */
+/**
+ * Color fijo de cada categoría de gasto según su orden por id. Empieza en el 2.º color: el 1.º (azul)
+ * es el de los ingresos y un gasto azul se confundía con ellos. Mismo orden validado (6 de gasto hoy:
+ * colores 2 a 7; el 8.º es el rojo de "se gastó", así que una 7.ª categoría necesita revisar la paleta).
+ */
 export function colorDeCategoria(id: number, categoriasGasto: CategoriaBasica[], colores: ColoresGrafico): string {
   const orden = categoriasGasto.map((c) => c.id).sort((a, b) => a - b)
-  const i = orden.indexOf(id)
-  return i >= 0 && i < colores.serie.length ? colores.serie[i] : colores.texto
+  const i = orden.indexOf(id) + 1
+  return i >= 1 && i < colores.serie.length ? colores.serie[i] : colores.texto
 }

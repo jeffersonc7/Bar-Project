@@ -42,7 +42,7 @@ export function PantallaIngreso({
           <button
             type="button"
             onClick={alCerrar}
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full pr-3 pl-1 text-sm font-medium text-ink-2 transition-colors duration-200 hover:text-ink"
+            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full pr-3 pl-1 text-sm font-medium text-ink-2 transition-colors hover:text-ink"
           >
             <ArrowLeft className="size-[18px]" aria-hidden="true" /> Volver al panel
           </button>
@@ -111,7 +111,7 @@ export function EntradaSecreta({
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? `Ocultar ${queOculta}` : `Mostrar ${queOculta}`}
         aria-pressed={visible}
-        className="absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-full text-muted transition-colors duration-200 hover:bg-stone-200 hover:text-ink"
+        className="absolute inset-y-0 right-1 my-auto flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-stone-200 hover:text-ink"
       >
         {visible ? <EyeOff className="size-[18px]" aria-hidden="true" /> : <Eye className="size-[18px]" aria-hidden="true" />}
       </button>

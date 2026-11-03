@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { CategoriaBasica } from '../dashboard/calculos'
 import { colorDeCategoria, type ColoresGrafico } from '../dashboard/colores'
 import type { TipoCategoria } from '../lib/rpc'
@@ -23,6 +23,9 @@ const alternar = <T,>(lista: T[], valor: T) => (lista.includes(valor) ? lista.fi
 
 /** Chips de periodo (fila superior en el celular y primer grupo de los filtros). */
 export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtros: Filtros; alCambiar: (f: Filtros) => void; conFechas?: boolean }) {
+  // Un nombre por instancia: los filtros se dibujan dos veces (barra lateral oculta y hoja del celular)
+  // y con el mismo name el grupo oculto le quitaba la marca al visible.
+  const nombre = useId()
   return (
     <div role="radiogroup" aria-label="Periodo" className={`flex gap-1.5 ${conFechas ? 'flex-wrap' : 'shrink-0'}`}>
       {PERIODOS.filter((p) => conFechas || p.valor !== 'personalizado').map((p) => {
@@ -30,11 +33,11 @@ export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtro
         return (
           <label
             key={p.valor}
-            className={`relative inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
-              elegido ? 'bg-accion font-medium text-on-accion' : 'bg-suave text-ink hover:bg-emerald-50'
+            className={`relative inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2 ${
+              elegido ? 'bg-ink font-medium text-white' : 'bg-suave text-ink hover:bg-stone-200'
             }`}
           >
-            <input type="radio" name={`periodo-${conFechas ? 'completo' : 'corto'}`} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
+            <input type="radio" name={nombre} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
             {p.texto}
           </label>
         )
@@ -65,9 +68,9 @@ function Interruptor({ etiqueta, detalle, activo, alCambiar }: { etiqueta: strin
         aria-checked={activo}
         aria-label={etiqueta}
         onClick={() => alCambiar(!activo)}
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${activo ? 'bg-emerald-600' : 'bg-stone-300'}`}
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${activo ? 'bg-emerald-600' : 'bg-stone-300'}`}
       >
-        <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200 ${activo ? 'translate-x-4' : ''}`} />
+        <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${activo ? 'translate-x-4' : ''}`} />
       </button>
     </div>
   )
@@ -113,7 +116,7 @@ export function PanelFiltros({
         )}
       </Grupo>
 
-      <Grupo titulo="Tipo de movimiento">
+      <Grupo titulo="Tipo">
         {TIPOS.map((t) => (
           <label key={t.valor} className="flex min-h-9 items-center gap-3 text-sm">
             <input

@@ -2,6 +2,8 @@
 
 Skill: `visual-design-reference`. Referencia revisada en vivo el 2-nov-2026 (https://demo.codeandchill.store/solvik/#/overview y #/finance), modo oscuro y claro, escritorio (1440 px) y celular (390 px).
 
+**Estado (2-nov-2026): implementada en la rama `solvik-style`** (todo menos B, el control deslizante, descartado por verse genérico). Revisión general: auditor de seguridad sin riesgos, pruebas en verde (Vitest 37, E2E 35 + 1 omitida a propósito), diseñador y usuario simulado con sus hallazgos aplicados y **APROBADO** del escéptico. Pendiente del usuario: reescribir en lenguaje simple las notas "por revisar" del cuaderno (son datos de la base), qué mostrar en "Por quién vendió" mientras casi todo sea "No se anotó", y un esqueleto para la primera carga.
+
 Principio: Solvik decide **cómo se ve y se siente**; el bar decide **qué muestra**. No se copian módulos de Solvik (pipeline, clientes, deals, avatares, notificaciones).
 
 ## 1. Lo observado en Solvik (medido en la página)

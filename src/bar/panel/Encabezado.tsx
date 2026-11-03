@@ -1,9 +1,15 @@
+import { useEffect, useRef } from 'react'
 import { Clock, LogOut, Plus, SlidersHorizontal, WifiOff } from 'lucide-react'
 import { horaCorta } from '../lib/formato'
 import { Boton } from '../ui'
-import type { Filtros } from './filtros'
-import { ChipsPeriodo } from './PanelFiltros'
 import type { Sesion } from './sesion'
+
+export interface SeccionNav {
+  id: string
+  texto: string
+  /** Nombre corto para el menú del celular. */
+  corto: string
+}
 
 export interface EstadoEnvio {
   enLinea: boolean
@@ -22,12 +28,13 @@ function iniciales(nombre: string): string {
     .join('')
 }
 
-/** Barra superior: marca, estado y "Registrar" (pide entrar si no hay sesión). En el celular, debajo, el periodo y "Filtros". */
+/** Barra superior: marca, estado y "Registrar" (pide entrar si no hay sesión). En el celular, debajo, "Filtros" y el menú de secciones. */
 export function Encabezado({
   sesion,
   estado,
-  filtros,
-  alCambiarFiltros,
+  secciones,
+  seccion,
+  alIrA,
   filtrosActivos,
   alAbrirFiltros,
   alRegistrar,
@@ -35,15 +42,29 @@ export function Encabezado({
 }: {
   sesion: Sesion | null
   estado: EstadoEnvio
-  filtros: Filtros
-  alCambiarFiltros: (f: Filtros) => void
+  secciones: SeccionNav[]
+  /** Sección que se está viendo. */
+  seccion: string
+  alIrA: (id: string) => void
   filtrosActivos: number
   alAbrirFiltros: () => void
   alRegistrar: () => void
   alSalir: () => void
 }) {
+  // Mantiene a la vista (en la fila que se desliza) la sección marcada.
+  const fila = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const f = fila.current
+    const b = f?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!f || !b) return
+    const izquierda = b.offsetLeft - 16
+    const derecha = b.offsetLeft + b.offsetWidth - f.clientWidth + 16
+    if (f.scrollLeft > izquierda) f.scrollTo({ left: izquierda })
+    else if (f.scrollLeft < derecha) f.scrollTo({ left: derecha })
+  }, [seccion])
+
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-white">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-10">
         <p className="font-serif text-[1.4rem] leading-none tracking-tight">Caja del Bar</p>
 
@@ -83,7 +104,7 @@ export function Encabezado({
                 onClick={alSalir}
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
-                className="flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-200 hover:bg-suave hover:text-ink"
+                className="flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-suave hover:text-ink"
               >
                 <LogOut className="size-[18px]" aria-hidden="true" />
               </button>
@@ -95,18 +116,35 @@ export function Encabezado({
         </div>
       </div>
 
-      {/* Celular: periodo a un toque y el resto de filtros en una hoja. */}
-      <div className="sin-barra flex items-center gap-1.5 overflow-x-auto px-4 pb-3 sm:px-6 lg:hidden">
+      {/* Celular: filtros en una hoja y el menú para saltar entre secciones (la página es larga). */}
+      <div className="flex items-center gap-1.5 px-4 pb-3 sm:px-6 lg:hidden">
         <button
           type="button"
           onClick={alAbrirFiltros}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-medium text-emerald-900 transition-colors duration-200 hover:bg-emerald-100"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors hover:bg-suave"
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" /> Filtros
-          {filtrosActivos > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-emerald-700 text-[11px] text-white">{filtrosActivos}</span>}
+          {filtrosActivos > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">{filtrosActivos}</span>}
         </button>
         <span className="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
-        <ChipsPeriodo filtros={filtros} alCambiar={alCambiarFiltros} />
+        {/* Solo el menú se desliza ("Filtros" queda siempre a mano); el borde derecho se desvanece para indicar que hay más. */}
+        <div ref={fila} className="sin-barra relative min-w-0 flex-1 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)]">
+          <nav aria-label="Secciones" className="flex w-max gap-1 pr-6">
+            {secciones.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => alIrA(s.id)}
+                aria-current={seccion === s.id ? 'true' : undefined}
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-3 text-sm whitespace-nowrap transition-colors ${
+                  seccion === s.id ? 'bg-ink font-medium text-white' : 'text-ink-2 hover:bg-suave hover:text-ink'
+                }`}
+              >
+                {s.corto}
+              </button>
+            ))}
+          </nav>
+        </div>
       </div>
     </header>
   )

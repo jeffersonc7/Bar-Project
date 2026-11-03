@@ -9,9 +9,9 @@ import { netoPendiente } from '../registrar/caja'
 import { useCaja } from '../registrar/useCaja'
 import { Aviso, Boton, Dialogo } from '../ui'
 import { PantallaAcceso, useAcceso } from './Acceso'
-import { Encabezado, type EstadoEnvio } from './Encabezado'
+import { Encabezado, type EstadoEnvio, type SeccionNav } from './Encabezado'
 import { cuantosFiltros, filtrosIniciales, personasDe, type Filtros } from './filtros'
-import { PanelFiltros } from './PanelFiltros'
+import { ChipsPeriodo, PanelFiltros } from './PanelFiltros'
 import { RegistroPanel } from './RegistroPanel'
 import { borrarSesion, guardarSesion, leerSesion, type Sesion } from './sesion'
 import { usePanel } from './usePanel'
@@ -19,12 +19,12 @@ import { usePanel } from './usePanel'
 // Los gráficos se descargan aparte para que la primera pantalla abra rápido en el celular.
 const Contenido = lazy(() => import('../dashboard/Contenido'))
 
-const SECCIONES = [
-  { id: 'resumen', texto: 'Resumen' },
-  { id: 'gastos', texto: 'En qué se gastó' },
-  { id: 'ventas', texto: 'Ventas' },
-  { id: 'banco', texto: 'Banco y cierres' },
-  { id: 'historial', texto: 'Historial' },
+const SECCIONES: SeccionNav[] = [
+  { id: 'resumen', texto: 'Resumen', corto: 'Resumen' },
+  { id: 'gastos', texto: 'En qué se gastó', corto: 'Gastos' },
+  { id: 'ventas', texto: 'Ventas', corto: 'Ventas' },
+  { id: 'banco', texto: 'Banco y cierres', corto: 'Banco' },
+  { id: 'historial', texto: 'Historial', corto: 'Historial' },
 ]
 
 const colores = coloresGrafico(false)
@@ -74,23 +74,6 @@ export function Panel() {
   useEffect(() => {
     if (caja.problemaClave) salir()
   }, [caja.problemaClave, salir])
-
-  // Resalta en la barra lateral la sección que se está viendo.
-  useEffect(() => {
-    if (!datos) return
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        const visible = entradas.find((e) => e.isIntersecting)
-        if (visible) setSeccion(visible.target.id)
-      },
-      { rootMargin: '-20% 0px -70% 0px' },
-    )
-    for (const s of SECCIONES) {
-      const el = document.getElementById(s.id)
-      if (el) observador.observe(el)
-    }
-    return () => observador.disconnect()
-  }, [datos])
 
   const personas = useMemo(() => (datos ? personasDe(datos.movimientos) : []), [datos])
   const porRevisar = datos ? datos.movimientos.filter((m) => m.revisar && !m.anulado).length : 0
@@ -156,6 +139,8 @@ export function Panel() {
             puedeAnular={Boolean(sesion)}
             alVerTodo={() => setFiltros({ ...filtrosIniciales(hoy), periodo: 'todo' })}
             alAnulado={recargar}
+            alCambiarFiltros={setFiltros}
+            alVerSeccion={setSeccion}
           />
         </Suspense>
       </>
@@ -167,8 +152,9 @@ export function Panel() {
       <Encabezado
         sesion={sesion}
         estado={estado}
-        filtros={filtros}
-        alCambiarFiltros={setFiltros}
+        secciones={SECCIONES}
+        seccion={seccion}
+        alIrA={irA}
         filtrosActivos={activos}
         alAbrirFiltros={() => setVerFiltros(true)}
         alRegistrar={registrar}
@@ -184,8 +170,8 @@ export function Panel() {
                 type="button"
                 onClick={() => irA(s.id)}
                 aria-current={seccion === s.id ? 'true' : undefined}
-                className={`flex min-h-9 w-full items-center rounded-lg px-3 text-sm transition-colors duration-200 ${
-                  seccion === s.id ? 'bg-emerald-50 font-semibold text-emerald-900' : 'text-ink-2 hover:bg-emerald-50 hover:text-emerald-900'
+                className={`flex min-h-9 w-full items-center rounded-lg px-3 text-sm transition-colors ${
+                  seccion === s.id ? 'bg-ink font-medium text-white' : 'text-ink-2 hover:bg-suave hover:text-ink'
                 }`}
               >
                 {s.texto}
@@ -203,7 +189,13 @@ export function Panel() {
           {filtrosCompletos}
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 pt-6 pb-20 sm:px-6 lg:px-10 lg:pt-10">{cuerpo}</main>
+        <main className="min-w-0 flex-1 px-4 pt-5 pb-20 sm:px-6 lg:px-10 lg:pt-10">
+          {/* Celular: el periodo a un toque, en una sola fila (el resto de filtros está en la hoja). */}
+          <div className="sin-barra relative mb-5 overflow-x-auto lg:hidden">
+            <ChipsPeriodo filtros={filtros} alCambiar={setFiltros} />
+          </div>
+          {cuerpo}
+        </main>
       </div>
 
       <Dialogo

@@ -33,7 +33,7 @@ export function Boton({
     <button
       type={type}
       {...props}
-      className={`inline-flex items-center justify-center gap-2 text-base font-semibold transition-[opacity,background-color,color] duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTES[variante]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 text-base font-semibold transition-[opacity,background-color,color] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTES[variante]} ${className}`}
     />
   )
 }
@@ -41,7 +41,7 @@ export function Boton({
 /* ---------- Campos ---------- */
 
 export const claseEntrada =
-  'block w-full rounded-xl border border-transparent bg-suave px-3.5 py-3 text-base text-ink transition-colors duration-200 placeholder:text-muted focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100 aria-[invalid=true]:border-salida aria-[invalid=true]:bg-salida-suave'
+  'block w-full rounded-xl border border-transparent bg-suave px-3.5 py-3 text-base text-ink transition-colors placeholder:text-muted focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100 aria-[invalid=true]:border-salida aria-[invalid=true]:bg-salida-suave'
 
 export function Campo({
   etiqueta,
@@ -127,7 +127,7 @@ export function Opciones<T extends string>({
         return (
           <label
             key={o.valor}
-            className={`inline-flex min-h-11 cursor-pointer select-none items-center rounded-full px-4 text-base transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2 ${
+            className={`inline-flex min-h-11 cursor-pointer select-none items-center rounded-full px-4 text-base transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2 ${
               elegido ? 'bg-accion font-medium text-on-accion' : 'bg-suave text-ink hover:bg-emerald-50'
             }`}
           >

@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
-import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../lib/formato'
+import { useMenosMovimiento } from '../lib/hooks'
+import { dinero, dineroConSigno, fechaConAnio, fechaCorta, fechaLarga, mesLargo } from '../lib/formato'
 import type { Panel } from '../lib/rpc'
 import { aplicarFiltros, rangoAnterior, rangoDeFiltros, textoRango, variacion, type Filtros } from '../panel/filtros'
 import { Aviso, Boton, IconoAlerta, IconoOk } from '../ui'
@@ -14,16 +15,18 @@ import {
   resumenVentas,
   saldoEnRango,
   SIN_VENDEDOR,
+  sumarDias,
   totales,
   ultimaFecha,
   ventasPorSemana,
   ventasPorVendedor,
   type Cierre,
   type Movimiento,
+  type Rango,
 } from './calculos'
 import { colorDeCategoria, type ColoresGrafico } from './colores'
-import { BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
-import { Historial } from './Historial'
+import { BarraReparto, BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
+import { descripcionUtil, Historial, MargenFecha } from './Historial'
 
 function Seccion({
   id,
@@ -67,33 +70,28 @@ function Caja({ titulo, detalle, children }: { titulo: string; detalle?: ReactNo
   )
 }
 
-type TonoIndicador = 'verde' | 'azul' | 'rojo' | 'ambar' | 'neutro'
-
-const TONOS_INDICADOR: Record<TonoIndicador, { caja: string; etiqueta: string }> = {
-  verde: { caja: 'border-emerald-100 bg-emerald-50', etiqueta: 'text-emerald-800' },
-  azul: { caja: 'border-sky-100 bg-sky-50', etiqueta: 'text-sky-800' },
-  rojo: { caja: 'border-red-100 bg-red-50', etiqueta: 'text-red-800' },
-  ambar: { caja: 'border-amber-100 bg-amber-50', etiqueta: 'text-amber-900' },
-  neutro: { caja: 'border-line bg-white', etiqueta: 'text-ink-2' },
-}
-
-/** Indicador con comparación contra el periodo anterior (flecha + texto, nunca solo color). */
+/** Indicador neutro: el color va solo en el punto del dato y en la comparación (flecha + texto, nunca solo color). */
 function Indicador({
   etiqueta,
   valor,
   delta,
   subirEsBueno,
+  comparacion,
   nota,
-  tono = 'neutro',
+  punto,
 }: {
   etiqueta: string
   valor: string
   delta: number | null
   subirEsBueno: boolean
+  /** Contra qué se compara ("los 3 meses anteriores"). */
+  comparacion?: string
   nota?: string
-  tono?: TonoIndicador
+  /** Color del dato (el mismo de los gráficos). */
+  punto?: string
 }) {
-  let pie: ReactNode = <span className="text-ink-2">{nota ?? 'Sin periodo anterior'}</span>
+  // Sin comparación posible no se dice nada (repetir "sin periodo anterior" solo confundía).
+  let pie: ReactNode = nota ? <span className="text-ink-2">{nota}</span> : null
   if (delta !== null && Number.isFinite(delta)) {
     const sube = delta > 0
     const color = delta === 0 ? 'text-ink-2' : sube === subirEsBueno ? 'text-emerald-700' : 'text-red-700'
@@ -104,18 +102,58 @@ function Indicador({
           {delta !== 0 && <Flecha className="size-3.5" aria-hidden="true" />}
           {`${sube ? '+' : ''}${Math.round(delta * 100)}%`}
         </span>
-        <span className="text-ink-2">vs. periodo anterior</span>
+        <span className="text-ink-2">vs. {comparacion ?? 'antes'}</span>
       </span>
     )
   }
-  const t = TONOS_INDICADOR[tono]
   return (
-    <div className={`rounded-2xl border p-4 ${t.caja}`}>
-      <p className={`text-sm font-medium ${t.etiqueta}`}>{etiqueta}</p>
-      <p className="mt-1.5 text-[1.45rem] leading-tight font-semibold tracking-tight sm:text-[1.65rem]">{valor}</p>
-      <div className="mt-1.5 text-xs">{pie}</div>
+    <div className="rounded-2xl border border-line bg-white p-4">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink-2">
+        {punto && <span className="size-2 shrink-0 rounded-full" style={{ background: punto }} aria-hidden="true" />}
+        {etiqueta}
+      </p>
+      <p className="cifras mt-1.5 text-[1.45rem] leading-tight font-semibold tracking-tight sm:text-[1.65rem]">{valor}</p>
+      {pie && <div className="mt-1.5 text-xs">{pie}</div>}
     </div>
   )
+}
+
+/** Lista con el número en el margen, como un cuaderno (la misma hoja que la lista de registros). */
+function ListaHoja({ items, conBorde = true }: { items: { clave: string | number; contenido: ReactNode }[]; conBorde?: boolean }) {
+  return (
+    <ol className={`hoja overflow-hidden ${conBorde ? 'rounded-2xl border border-line' : ''}`}>
+      {items.map((it, i) => (
+        <li key={it.clave} className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-baseline border-b border-grid last:border-b-0">
+          <span className="text-center font-serif text-lg text-muted">{i + 1}</span>
+          <div className="min-w-0 py-3 pr-4 pl-3">{it.contenido}</div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** La hoja ocupa todo el ancho de la tarjeta, pegada a sus bordes (sin romper las esquinas redondeadas). */
+function HojaEnCaja({ children }: { children: ReactNode }) {
+  return <div className="-mx-4 -mb-4 overflow-hidden rounded-b-[calc(1rem-1px)] border-t border-line sm:-mx-5 sm:-mb-5">{children}</div>
+}
+
+/** Renglón de hoja con la fecha en el margen. */
+function RenglonFecha({ fecha, children, derecha }: { fecha: string; children: ReactNode; derecha: ReactNode }) {
+  return (
+    <li className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] gap-x-3 border-b border-grid py-3 pr-4 last:border-b-0">
+      <MargenFecha fecha={fecha} />
+      <div className="min-w-0">{children}</div>
+      <div className="pt-0.5">{derecha}</div>
+    </li>
+  )
+}
+
+/** "los 3 meses anteriores": contra qué compara cada indicador. */
+function textoComparacion(filtros: Filtros, previo: Rango | null): string | undefined {
+  if (!previo?.desde) return undefined
+  if (filtros.periodo === '3m' || filtros.periodo === '6m' || filtros.periodo === '12m') return `los ${filtros.periodo.slice(0, -1)} meses anteriores`
+  const dias = Math.round((Date.parse(`${previo.hasta}T00:00:00Z`) - Date.parse(`${previo.desde}T00:00:00Z`)) / 864e5) + 1
+  return dias === 1 ? 'el día anterior' : `los ${dias} días anteriores`
 }
 
 function ResultadoCierre({ c }: { c: Cierre }) {
@@ -145,6 +183,8 @@ export default function Contenido({
   puedeAnular,
   alVerTodo,
   alAnulado,
+  alCambiarFiltros = () => {},
+  alVerSeccion,
 }: {
   panel: Panel
   filtros: Filtros
@@ -157,20 +197,50 @@ export default function Contenido({
   puedeAnular: boolean
   alVerTodo: () => void
   alAnulado: () => void
+  /** Los atajos del historial y "Ver cuáles" cambian los mismos filtros del panel. */
+  alCambiarFiltros?: (f: Filtros) => void
+  /** Avisa qué sección se está viendo (para marcarla en la navegación). */
+  alVerSeccion?: (id: string) => void
 }) {
   const [aAnular, setAAnular] = useState<Movimiento | null>(null)
   const [avisoAnulado, setAvisoAnulado] = useState(false)
+  const menosMovimiento = useMenosMovimiento()
+  const raiz = useRef<HTMLDivElement>(null)
   const rango = useMemo(() => rangoDeFiltros(filtros, hoy), [filtros, hoy])
+
+  // Marca la sección visible. Vive aquí (y no en el panel) porque este contenido carga aparte:
+  // desde el panel el observador se enganchaba antes de que existieran las secciones.
+  useEffect(() => {
+    const el = raiz.current
+    if (!alVerSeccion || !el || typeof IntersectionObserver === 'undefined') return
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visible = entradas.find((e) => e.isIntersecting)
+        if (visible) alVerSeccion(visible.target.id)
+      },
+      { rootMargin: '-20% 0px -70% 0px' },
+    )
+    el.querySelectorAll('section[id]').forEach((s) => observador.observe(s))
+    return () => observador.disconnect()
+  }, [alVerSeccion])
 
   const c = useMemo(() => {
     const todos = panel.movimientos
     const filtrados = aplicarFiltros(todos, filtros, rango)
     const previo = rangoAnterior(rango)
     const anteriores = previo ? aplicarFiltros(todos, filtros, previo) : null
-    const meses = mesesDelRango(rango, todos)
+    const validos = todos.filter((m) => !m.anulado)
+    const ultima = ultimaFecha(validos)
+    // En "Todo" los gráficos llegan hasta el último registro: los meses vacíos hasta hoy solo apretaban las barras.
+    const rangoGraficos: Rango = filtros.periodo === 'todo' && ultima && ultima < rango.hasta ? { ...rango, hasta: ultima } : rango
+    const meses = mesesDelRango(rangoGraficos, todos)
     const categoriasGasto = panel.categorias.filter((cat) => cat.tipo === 'gasto')
+    const ayer = sumarDias(hoy, -1)
+    const conCierre = new Set(panel.cierres.map((ci) => ci.fecha))
     return {
       filtrados,
+      previo,
+      recortado: rangoGraficos !== rango,
       categoriasGasto,
       t: totales(filtrados),
       // Sin movimientos en el periodo no se compara (evita un "−100%" que solo confunde).
@@ -179,17 +249,22 @@ export default function Contenido({
       porMes: gastosPorMes(filtrados, meses, categoriasGasto),
       flujo: flujoPorMes(filtrados, meses),
       // El saldo es de toda la caja: no depende de los filtros de tipo o categoría.
-      saldo: saldoEnRango(todos, rango),
-      semanas: ventasPorSemana(filtrados, rango),
+      saldo: saldoEnRango(todos, rangoGraficos),
+      semanas: ventasPorSemana(filtrados, rangoGraficos),
       vendedores: ventasPorVendedor(filtrados),
       ventas: resumenVentas(filtrados),
       grandes: gastosMasGrandes(filtrados),
       transferencias: filtrados.filter((m) => m.tipo === 'transferencia' && !m.anulado).sort((a, b) => b.fecha.localeCompare(a.fecha)),
       cierres: panel.cierres.filter((ci) => (rango.desde === null || ci.fecha >= rango.desde) && ci.fecha <= rango.hasta),
       porRevisar: filtrados.filter((m) => m.revisar && !m.anulado).length,
-      ultima: ultimaFecha(todos.filter((m) => !m.anulado)),
+      anulados: todos.filter((m) => m.anulado && (rango.desde === null || m.fecha >= rango.desde) && m.fecha <= rango.hasta).length,
+      // Cierre de caja (independiente de los filtros): lo que falta hacer.
+      registrosHoy: validos.filter((m) => m.fecha === hoy).length,
+      cierreHoy: conCierre.has(hoy),
+      ayerSinCierre: validos.some((m) => m.fecha === ayer) && !conCierre.has(ayer),
+      ultima,
     }
-  }, [panel, filtros, rango])
+  }, [panel, filtros, rango, hoy])
 
   const efectivo = Math.round((panel.caja.efectivo_en_caja + netoPendiente) * 100) / 100
   const fondo = panel.caja.fondo_caja
@@ -200,22 +275,48 @@ export default function Contenido({
   const sinDatos = c.filtrados.length === 0
   const descuadrados = c.cierres.filter((ci) => ci.diferencia !== 0).length
 
-  // Lo que conviene mirar para decidir, a partir de los datos filtrados.
+  const comparacion = textoComparacion(filtros, c.previo)
+  const irA = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: menosMovimiento ? 'auto' : 'smooth', block: 'start' })
+  const verPorRevisar = () => {
+    alCambiarFiltros({ ...filtros, soloRevisar: true })
+    irA('historial')
+  }
+
+  // Lo que conviene mirar para decidir: primero lo que hay que hacer, luego lo que dicen los datos filtrados.
   const consejos: ReactNode[] = []
+  if (c.ayerSinCierre) consejos.push(<>Ayer hubo registros y <strong>quedó sin cierre de caja</strong>. Se hace con «Registrar», pestaña Cierre.</>)
+  if (c.registrosHoy && !c.cierreHoy) consejos.push(<>Hoy van <strong>{c.registrosHoy === 1 ? '1 registro' : `${c.registrosHoy} registros`}</strong>. Al final del día falta el cierre de caja («Registrar», pestaña Cierre).</>)
   if (paraTransferir > 0) consejos.push(<>Conviene transferir <strong>{dinero(paraTransferir)}</strong> al banco: hay más efectivo en caja del que hace falta tener.</>)
+  if (c.porRevisar)
+    consejos.push(
+      <>
+        <strong>{c.porRevisar}</strong> {c.porRevisar === 1 ? 'registro tiene' : 'registros tienen'} datos por revisar.{' '}
+        {!filtros.soloRevisar && (
+          <Boton variante="texto" className="!min-h-0 text-sm" onClick={verPorRevisar}>
+            Ver cuáles
+          </Boton>
+        )}
+      </>,
+    )
+  if (c.anulados) consejos.push(<><strong>{c.anulados}</strong> {c.anulados === 1 ? 'registro anulado' : 'registros anulados'} en estas fechas: no cuentan en la caja y se ven tachados en el historial.</>)
   const mayor = c.porCategoria[0]
   if (mayor) consejos.push(<><strong>{mayor.categoria}</strong> se lleva el {Math.round(mayor.porcentaje * 100)}% de los gastos ({dinero(mayor.total)}).</>)
   if (c.tPrevio && c.tPrevio.resultado !== 0) {
     const dif = Math.round((t.resultado - c.tPrevio.resultado) * 100) / 100
-    consejos.push(<>El resultado {dif >= 0 ? 'mejoró' : 'bajó'} <strong>{dinero(Math.abs(dif))}</strong> frente al periodo anterior.</>)
+    consejos.push(<>El resultado {dif >= 0 ? 'mejoró' : 'bajó'} <strong>{dinero(Math.abs(dif))}</strong> frente a {comparacion ?? 'antes'}.</>)
   }
   if (c.ventas.mejorDia) consejos.push(<>El mejor día de ventas fue el {fechaLarga(c.ventas.mejorDia.fecha)}, con <strong>{dinero(c.ventas.mejorDia.total)}</strong>.</>)
   if (descuadrados) consejos.push(<><strong>{descuadrados}</strong> {descuadrados === 1 ? 'cierre no cuadró' : 'cierres no cuadraron'}; las notas están en Banco y cierres.</>)
-  if (c.porRevisar) consejos.push(<><strong>{c.porRevisar}</strong> {c.porRevisar === 1 ? 'movimiento tiene' : 'movimientos tienen'} datos por revisar.</>)
+
+  const saldoFinal = c.saldo.at(-1)
+  const saldoMaximo = c.saldo.reduce<(typeof c.saldo)[number] | null>((max, p) => (max === null || p.saldo > max.saldo ? p : max), null)
+  // En "Todo" los gráficos terminan en el último registro: se dice una vez, arriba.
+  const ultimoRegistro = c.recortado && c.ultima ? ` · último registro: ${fechaConAnio(c.ultima)}` : ''
+  const estadoCierreHoy = c.cierreHoy ? 'Hoy ya se hizo el cierre.' : c.registrosHoy ? 'Hoy falta el cierre de caja (al final del día).' : 'Hoy no hay registros: no hace falta cierre.'
 
   return (
-    <div className="space-y-14 sm:space-y-16">
-      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} principal>
+    <div ref={raiz} className="space-y-14 sm:space-y-16">
+      <Seccion id="resumen" titulo="Así va la caja" antes={`${textoRango(rango)}${ultimoRegistro}`} principal>
         {(avisoAnulado || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
             {avisoAnulado && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
@@ -235,53 +336,63 @@ export default function Contenido({
         )}
 
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-3xl bg-emerald-800 p-6 text-white sm:p-7 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-2xl bg-ink p-6 text-white sm:p-7 lg:col-span-5">
             <div>
-              <p className="text-sm font-medium text-emerald-100">Efectivo en caja</p>
-              <p className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight sm:text-6xl">{dinero(efectivo)}</p>
-              {pendientes > 0 && <p className="mt-2 text-sm text-amber-200">Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
+              <p className="text-sm font-medium text-stone-300">Efectivo en caja</p>
+              <p className="cifras mt-2 text-[3.4rem] leading-none font-semibold tracking-[-0.02em] sm:text-6xl">{dinero(efectivo)}</p>
+              {pendientes > 0 && <p className="mt-2 text-sm text-stone-300">Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
             </div>
             {paraTransferir > 0 ? (
-              <div className="mt-8 rounded-2xl bg-amber-300 px-4 py-3 text-amber-950">
-                <p className="text-xs font-medium text-amber-900">Recomendado transferir al banco</p>
+              <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl bg-white/10 px-4 py-3">
+                <p className="text-sm text-stone-200">Recomendado transferir al banco</p>
                 <p className="cifras text-2xl font-semibold">{dinero(paraTransferir)}</p>
               </div>
             ) : (
-              <p className="mt-8 rounded-2xl bg-emerald-900/60 px-4 py-3 text-sm text-emerald-50">Todavía no hace falta transferir al banco.</p>
+              <p className="mt-8 rounded-xl bg-white/10 px-4 py-3 text-sm text-stone-200">Todavía no hace falta transferir al banco.</p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-3 lg:col-span-7">
-            <Indicador etiqueta="Entró" tono="azul" valor={dinero(t.ingresos)} delta={c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null} subirEsBueno />
-            <Indicador etiqueta="Se gastó" tono="rojo" valor={dinero(t.gastos)} delta={c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null} subirEsBueno={false} />
+            <Indicador etiqueta="Entró" punto={colores.ingreso} valor={dinero(t.ingresos)} delta={c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null} comparacion={comparacion} subirEsBueno />
+            <Indicador etiqueta="Se gastó" punto={colores.gasto} valor={dinero(t.gastos)} delta={c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null} comparacion={comparacion} subirEsBueno={false} />
             <Indicador
               etiqueta="Resultado"
-              tono={t.resultado >= 0 ? 'verde' : 'rojo'}
               valor={dineroConSigno(t.resultado)}
               delta={c.tPrevio ? variacion(t.resultado, Math.abs(c.tPrevio.resultado)) : null}
+              comparacion={comparacion}
               subirEsBueno
+              nota="Lo que entró menos lo que se gastó"
             />
-            <Indicador etiqueta="Al banco" tono="ambar" valor={dinero(t.transferencias)} delta={null} subirEsBueno nota="Transferido en el periodo" />
+            <Indicador etiqueta="Al banco" punto="#a8a29e" valor={dinero(t.transferencias)} delta={null} subirEsBueno nota="Transferido en estas fechas" />
           </div>
         </div>
 
         {consejos.length > 0 && (
-          <div className="mt-8 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 sm:p-6">
-            <h3 className="font-serif text-xl text-emerald-950">Para tener en cuenta</h3>
-            <ul className="mt-3 divide-y divide-emerald-100">
-              {consejos.slice(0, 5).map((texto, i) => (
-                <li key={i} className="py-3 text-sm leading-relaxed text-emerald-950/80 [&_strong]:font-semibold [&_strong]:text-emerald-950">
-                  {texto}
-                </li>
-              ))}
-            </ul>
+          <div className="mt-8">
+            <h3 className="font-serif text-xl">Para tener en cuenta</h3>
+            <div className="mt-3 text-sm leading-relaxed text-ink-2 [&_strong]:font-semibold [&_strong]:text-ink">
+              <ListaHoja items={consejos.slice(0, 5).map((texto, i) => ({ clave: i, contenido: texto }))} />
+            </div>
           </div>
         )}
 
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
           <MarcoGrafico
-            titulo="Saldo de la caja"
-            detalle="Efectivo al final de cada día. La línea marca desde dónde conviene transferir al banco."
-            descripcionAccesible={`Saldo de la caja en el periodo; termina en ${dinero(c.saldo.at(-1)?.saldo ?? 0)}.`}
+            titulo="Efectivo en caja, día a día"
+            detalle="Lo que había al final de cada día."
+            cifra={saldoFinal ? dinero(saldoFinal.saldo) : undefined}
+            contexto={
+              saldoFinal &&
+              `al ${fechaCorta(saldoFinal.fecha)}${saldoMaximo && saldoMaximo.saldo > saldoFinal.saldo ? `; el más alto fue ${dinero(saldoMaximo.saldo)} (${fechaCorta(saldoMaximo.fecha)})` : ''}`
+            }
+            descripcionAccesible={`Efectivo en caja día a día; termina en ${dinero(c.saldo.at(-1)?.saldo ?? 0)}.`}
+            leyenda={
+              <Leyenda
+                elementos={[
+                  { texto: 'Efectivo en caja', color: colores.ingreso, trazo: 'linea' },
+                  { texto: 'Desde aquí conviene llevar al banco', color: colores.texto, trazo: 'discontinua' },
+                ]}
+              />
+            }
             tabla={<TablaDatos columnas={['Fecha', 'Saldo']} filas={c.saldo.map((p) => [fechaConAnio(p.fecha), dinero(p.saldo)])} />}
           >
             {c.saldo.length ? <GraficoSaldo puntos={c.saldo} fondo={fondo} colores={colores} /> : <p className="py-10 text-center text-ink-2">Todavía no hay movimientos.</p>}
@@ -289,6 +400,8 @@ export default function Contenido({
           <MarcoGrafico
             titulo="Entró y se gastó, mes a mes"
             detalle="Lo transferido al banco no es gasto: está en la tabla."
+            cifra={dineroConSigno(t.resultado)}
+            contexto="de resultado en estas fechas"
             descripcionAccesible="Barras por mes con lo que entró y lo que se gastó."
             leyenda={<Leyenda elementos={[{ texto: 'Entró', color: colores.ingreso }, { texto: 'Se gastó', color: colores.gasto }]} />}
             tabla={
@@ -303,22 +416,24 @@ export default function Contenido({
         </div>
       </Seccion>
 
-      <Seccion id="gastos" titulo="¿En qué se gastó el dinero?" descripcion={`${dinero(t.gastos)} en gastos con estos filtros. Las transferencias al banco no son gasto.`}>
+      <Seccion id="gastos" titulo="¿En qué se gastó el dinero?" descripcion="Las transferencias al banco no son gasto: el dinero sigue siendo del bar.">
         <div className="grid gap-4 lg:grid-cols-2">
           <MarcoGrafico
             titulo="Por categoría"
-            detalle="Total de cada categoría y su parte de todos los gastos."
+            detalle="Cómo se repartió todo lo gastado."
+            cifra={dinero(t.gastos)}
+            contexto={c.porCategoria.length ? `en gastos, ${c.porCategoria.length === 1 ? '1 categoría' : `${c.porCategoria.length} categorías`}` : 'en gastos'}
             descripcionAccesible="Gastos por categoría, de mayor a menor."
             tabla={<TablaDatos columnas={['Categoría', 'Total', 'Parte', 'Registros']} filas={c.porCategoria.map((g) => [g.categoria, dinero(g.total), `${Math.round(g.porcentaje * 100)}%`, g.cantidad])} />}
           >
             {c.porCategoria.length ? (
-              <BarrasHorizontales
+              <BarraReparto
                 filas={c.porCategoria.map((g) => ({
                   clave: g.categoria_id,
                   etiqueta: g.categoria,
                   valor: g.total,
+                  parte: g.porcentaje,
                   color: colorDeCategoria(g.categoria_id, c.categoriasGasto, colores),
-                  detalle: `${Math.round(g.porcentaje * 100)}%`,
                 }))}
               />
             ) : (
@@ -343,20 +458,26 @@ export default function Contenido({
         <div className="mt-4">
           <Caja titulo="Los gastos más grandes" detalle="Los cinco montos más altos con estos filtros.">
             {c.grandes.length ? (
-              <ol className="divide-y divide-line">
-                {c.grandes.map((m, i) => (
-                  <li key={m.id} className="flex items-center gap-3 py-3">
-                    <span className="w-5 shrink-0 font-serif text-lg text-muted">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{m.descripcion || m.categoria}</p>
-                      <p className="truncate text-sm text-ink-2">
-                        {m.categoria}, {fechaLarga(m.fecha)}
-                      </p>
-                    </div>
-                    <p className="cifras shrink-0 font-semibold text-salida">−{dinero(m.monto)}</p>
-                  </li>
-                ))}
-              </ol>
+              <HojaEnCaja>
+                <ListaHoja
+                  conBorde={false}
+                  items={c.grandes.map((m) => ({
+                    clave: m.id,
+                    contenido: (
+                      <div className="flex items-baseline gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{descripcionUtil(m) ?? m.categoria}</p>
+                          <p className="truncate text-sm text-ink-2">
+                            {descripcionUtil(m) ? `${m.categoria}, ` : ''}
+                            {fechaLarga(m.fecha)}
+                          </p>
+                        </div>
+                        <p className="cifras shrink-0 font-semibold text-salida">−{dinero(m.monto)}</p>
+                      </div>
+                    ),
+                  }))}
+                />
+              </HojaEnCaja>
             ) : (
               <p className="text-ink-2">No hay gastos con estos filtros.</p>
             )}
@@ -364,13 +485,20 @@ export default function Contenido({
         </div>
       </Seccion>
 
-      <Seccion id="ventas" titulo="Ventas" descripcion="Solo la categoría Venta bar. Entregas y donaciones no se cuentan aquí.">
+      <Seccion
+        id="ventas"
+        titulo="Ventas"
+        descripcion={
+          t.ingresos > c.ventas.total
+            ? `Solo lo de Venta bar. Por eso es menos que lo que «Entró» (${dinero(t.ingresos)}), que también suma entregas, donaciones y otros ingresos.`
+            : 'Solo lo de Venta bar.'
+        }
+      >
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Indicador etiqueta="Total vendido" tono="azul" valor={dinero(c.ventas.total)} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} subirEsBueno />
-          <Indicador etiqueta="Días con venta" tono="azul" valor={String(c.ventas.dias)} delta={null} subirEsBueno nota="Con al menos una venta" />
-          <Indicador etiqueta="Promedio por día" tono="azul" valor={dinero(c.ventas.promedioPorDia)} delta={null} subirEsBueno nota="Solo días con venta" />
+          <Indicador etiqueta="Total vendido" valor={dinero(c.ventas.total)} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} comparacion={comparacion} subirEsBueno />
+          <Indicador etiqueta="Días con venta" valor={String(c.ventas.dias)} delta={null} subirEsBueno nota="Con al menos una venta" />
+          <Indicador etiqueta="Promedio por día" valor={dinero(c.ventas.promedioPorDia)} delta={null} subirEsBueno nota="Solo días con venta" />
           <Indicador
-            tono="azul"
             etiqueta="Mejor día"
             valor={c.ventas.mejorDia ? dinero(c.ventas.mejorDia.total) : '—'}
             delta={null}
@@ -394,11 +522,17 @@ export default function Contenido({
               titulo="Por quién vendió"
               detalle={c.vendedores.some((v) => v.vendedor === SIN_VENDEDOR) ? 'Las ventas del cuaderno no anotaban quién vendió.' : undefined}
               descripcionAccesible="Ventas por persona, de mayor a menor."
-              tabla={<TablaDatos columnas={['Persona', 'Total', 'Ventas']} filas={c.vendedores.map((v) => [v.vendedor, dinero(v.total), v.ventas])} />}
+              tabla={<TablaDatos columnas={['Persona', 'Total', 'Ventas']} filas={c.vendedores.map((v) => [v.vendedor === SIN_VENDEDOR ? 'No se anotó' : v.vendedor, dinero(v.total), v.ventas])} />}
             >
               {c.vendedores.length ? (
                 <BarrasHorizontales
-                  filas={c.vendedores.map((v) => ({ clave: v.vendedor, etiqueta: v.vendedor, valor: v.total, color: colores.ingreso, detalle: v.ventas === 1 ? '1 venta' : `${v.ventas} ventas` }))}
+                  filas={c.vendedores.map((v) => ({
+                    clave: v.vendedor,
+                    etiqueta: v.vendedor === SIN_VENDEDOR ? 'No se anotó' : v.vendedor,
+                    valor: v.total,
+                    color: colores.ingreso,
+                    detalle: v.ventas === 1 ? '1 venta' : `${v.ventas} ventas`,
+                  }))}
                 />
               ) : (
                 <p className="py-6 text-ink-2">No hay ventas con estos filtros.</p>
@@ -415,49 +549,52 @@ export default function Contenido({
             detalle={c.transferencias.length ? `${c.transferencias.length === 1 ? '1 transferencia' : `${c.transferencias.length} transferencias`} por ${dinero(t.transferencias)}.` : undefined}
           >
             {c.transferencias.length ? (
-              <ul className="divide-y divide-line">
-                {c.transferencias.map((m) => (
-                  <li key={m.id} className="flex items-baseline justify-between gap-4 py-3">
-                    <div className="min-w-0">
-                      <p className="font-medium">{fechaLarga(m.fecha)}</p>
-                      {m.descripcion && <p className="text-sm text-ink-2">{m.descripcion}</p>}
-                    </div>
-                    <p className="cifras shrink-0 font-semibold">{dinero(m.monto)}</p>
-                  </li>
-                ))}
-              </ul>
+              <HojaEnCaja>
+                <ol className="hoja">
+                  {c.transferencias.map((m) => (
+                    <RenglonFecha key={m.id} fecha={m.fecha} derecha={<p className="cifras font-semibold">{dinero(m.monto)}</p>}>
+                      <p className="font-medium">{m.descripcion || 'Transferencia'}</p>
+                      <p className="text-xs text-muted">{m.fuente === 'cuaderno' ? 'Anotado en el cuaderno' : `Lo registró ${m.registrado_por}`}</p>
+                    </RenglonFecha>
+                  ))}
+                </ol>
+              </HojaEnCaja>
             ) : (
               <p className="text-ink-2">No hubo transferencias al banco con estos filtros.</p>
             )}
           </Caja>
-          <Caja titulo="Cierres de caja" detalle={c.cierres.length ? `Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : undefined}>
+          <Caja titulo="Cierres de caja" detalle={`${estadoCierreHoy}${c.cierres.length ? ` Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : ''}`}>
             {c.cierres.length ? (
-              <ul className="divide-y divide-line">
-                {c.cierres.map((ci) => (
-                  <li key={ci.id} className="flex items-start justify-between gap-4 py-3 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-medium">{fechaLarga(ci.fecha)}</p>
+              <HojaEnCaja>
+                <ol className="hoja text-sm">
+                  {c.cierres.map((ci) => (
+                    <RenglonFecha
+                      key={ci.id}
+                      fecha={ci.fecha}
+                      derecha={
+                        <div className="font-semibold">
+                          <ResultadoCierre c={ci} />
+                        </div>
+                      }
+                    >
                       <p className="text-ink-2">
                         Contado {dinero(ci.contado)}, esperado {dinero(ci.esperado)}
                       </p>
                       {ci.nota && <p className="text-ink-2">{ci.nota}</p>}
-                      <p className="text-xs text-muted">{ci.registrado_por}</p>
-                    </div>
-                    <div className="shrink-0 font-semibold">
-                      <ResultadoCierre c={ci} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                      <p className="text-xs text-muted">Lo cerró {ci.registrado_por}</p>
+                    </RenglonFecha>
+                  ))}
+                </ol>
+              </HojaEnCaja>
             ) : (
-              <p className="text-ink-2">No hay cierres en este periodo. Se registran con "Registrar", pestaña Cierre, al final de cada día.</p>
+              <p className="text-ink-2">Todavía no hay cierres en estas fechas. Se hacen con «Registrar», pestaña Cierre, al final de cada día.</p>
             )}
           </Caja>
         </div>
       </Seccion>
 
-      <Seccion id="historial" titulo="Historial" descripcion="Todos los movimientos con estos filtros. Para corregir un error, se anula el movimiento y se registra de nuevo.">
-        <Historial movimientos={c.filtrados} puedeAnular={puedeAnular} alAnular={setAAnular} />
+      <Seccion id="historial" titulo="Historial" descripcion="Todos los registros con estos filtros. Para corregir un error, se anula el registro y se hace de nuevo.">
+        <Historial movimientos={c.filtrados} filtros={filtros} alCambiarFiltros={alCambiarFiltros} porRevisar={c.porRevisar} anulados={c.anulados} puedeAnular={puedeAnular} alAnular={setAAnular} />
       </Seccion>
 
       <AnularDialogo

@@ -105,7 +105,7 @@ export function RegistroPanel({
             type="button"
             onClick={alCerrar}
             aria-label="Cerrar registrar"
-            className="flex size-10 items-center justify-center rounded-full text-ink-2 transition-colors duration-200 hover:bg-suave hover:text-ink"
+            className="flex size-10 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-suave hover:text-ink"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -150,7 +150,7 @@ export function RegistroPanel({
                 type="button"
                 aria-pressed={pestana === id}
                 onClick={() => cambiarPestana(id)}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium transition-colors duration-200 ${
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium transition-colors ${
                   pestana === id ? 'bg-accion text-on-accion shadow-sm' : 'text-ink-2 hover:text-ink'
                 }`}
               >
