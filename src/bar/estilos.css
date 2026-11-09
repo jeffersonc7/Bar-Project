@@ -1,68 +1,157 @@
 @import "tailwindcss";
 
 /*
- * Tema blanco, sobrio: interfaz en blanco y negro, color solo para los datos.
- * Títulos en serif editorial (Newsreader); interfaz y cifras en IBM Plex Sans.
+ * Diseño "Solvik" (rama experimental): tema oscuro por defecto con modo claro, fondo de foto
+ * difuminada, tarjetas de vidrio, acentos pastel (lima, salmón, celeste) y tipografía Urbanist.
+ * Todo el color sale de estos tokens; el tema se cambia con data-tema en <html> (ver lib/tema.ts).
  */
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
+  --color-sheet-solido: var(--sheet-solido);
   --color-suave: var(--suave);
+  --color-suave-2: var(--suave-2);
   --color-grid: var(--grid);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-pen: var(--pen);
-  --color-pen-soft: var(--pen-soft);
-  --color-on-pen: var(--on-pen);
-  --color-accion: var(--accion);
-  --color-on-accion: var(--on-accion);
+  --color-line: var(--line);
+  --color-margen: var(--margen);
+  --color-foco: var(--foco);
+  --color-pen: var(--acento);
+  --color-pen-soft: var(--acento-suave);
+  --color-on-pen: var(--on-acento);
+  --color-accion: var(--acento);
+  --color-on-accion: var(--on-acento);
   --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-on-acento: var(--on-acento);
+  --color-ingreso: var(--ingreso);
+  --color-ingreso-suave: var(--ingreso-suave);
   --color-salida: var(--salida);
   --color-salida-suave: var(--salida-suave);
-  --color-margen: var(--margen);
-  --color-line: var(--line);
-  --color-ok: var(--ok);
+  --color-on-salida: var(--on-salida);
   --color-alerta: var(--alerta);
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --color-alerta-suave: var(--alerta-suave);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --font-sans: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Movimiento: una sola curva para todo (rápida al empezar, suave al llegar). */
+  --ease-bar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-:root {
+/* ---------- Tema oscuro (por defecto) ---------- */
+:root,
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #111513;
+  --velo: linear-gradient(180deg, rgba(10, 14, 12, 0.7), rgba(10, 14, 12, 0.86));
+  --paper: #111513;
+  --sheet: rgba(255, 255, 255, 0.07);
+  --sheet-solido: #1b201d;
+  --suave: rgba(255, 255, 255, 0.07);
+  --suave-2: rgba(255, 255, 255, 0.13);
+  --grid: rgba(255, 255, 255, 0.08);
+  --ink: #f3f6f2;
+  --ink-2: rgba(243, 246, 242, 0.76);
+  --muted: rgba(243, 246, 242, 0.58);
+  --line: rgba(255, 255, 255, 0.12);
+  --margen: rgba(255, 255, 255, 0.14);
+  --acento: #c8f07a;
+  --acento-texto: #c8f07a;
+  --acento-suave: rgba(200, 240, 122, 0.14);
+  --on-acento: #10150f;
+  --ingreso: #8fd0ff;
+  --ingreso-suave: rgba(143, 208, 255, 0.14);
+  --salida: #ff9b85;
+  --salida-suave: rgba(255, 155, 133, 0.14);
+  --on-salida: #2a0f0a;
+  --alerta: #ffd27a;
+  --alerta-suave: rgba(255, 210, 122, 0.14);
+  --ok: #6fe0b0;
+  --ok-suave: rgba(111, 224, 176, 0.14);
+  --foco: #c8f07a;
+  --sombra: 0 28px 70px -28px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --cristal: blur(22px) saturate(1.5);
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 180ms;
+  --medio: 300ms;
+}
+
+/* ---------- Tema claro ---------- */
+:root[data-tema="claro"] {
   color-scheme: light;
-  --paper: #ffffff;
-  --sheet: #ffffff;
-  --suave: #f4f4f2;
-  --grid: #efeeec;
-  --ink: #1c1917;
-  --ink-2: #57534e;
-  --muted: #78716c;
-  --pen: #047857;
-  --pen-soft: #ecfdf5;
-  --on-pen: #ffffff;
-  --accion: #047857;
-  --on-accion: #ffffff;
-  --acento: #047857;
-  --salida: #b91c1c;
-  --salida-suave: #fef2f2;
-  --margen: #e7e5e4;
-  --line: #e7e5e4;
-  --ok: #15803d;
-  --alerta: #b45309;
+  --fondo: #e9eee8;
+  --velo: linear-gradient(180deg, rgba(240, 245, 238, 0.82), rgba(233, 239, 231, 0.93));
+  --paper: #eef2ec;
+  --sheet: rgba(255, 255, 255, 0.66);
+  --sheet-solido: #f7f9f6;
+  --suave: rgba(20, 32, 24, 0.06);
+  --suave-2: rgba(20, 32, 24, 0.12);
+  --grid: rgba(20, 32, 24, 0.08);
+  --ink: #131a15;
+  --ink-2: #3d4a42;
+  --muted: #5b675f;
+  --line: rgba(20, 32, 24, 0.12);
+  --margen: rgba(20, 32, 24, 0.16);
+  --acento: #bfe964;
+  --acento-texto: #3f6b00;
+  --acento-suave: rgba(120, 175, 20, 0.16);
+  --on-acento: #10150f;
+  --ingreso: #1a64a8;
+  --ingreso-suave: rgba(26, 100, 168, 0.12);
+  --salida: #b4432b;
+  --salida-suave: rgba(180, 67, 43, 0.12);
+  --on-salida: #ffffff;
+  --alerta: #8a5a00;
+  --alerta-suave: rgba(190, 125, 0, 0.14);
+  --ok: #17694a;
+  --ok-suave: rgba(23, 105, 74, 0.12);
+  --foco: #131a15;
+  --sombra: 0 24px 60px -30px rgba(30, 50, 36, 0.35), 0 1px 4px rgba(30, 50, 36, 0.08);
 }
 
 html {
-  background: var(--paper);
+  background: var(--fondo);
 }
 
 body {
   margin: 0;
-  background: var(--paper);
+  min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Fondo de foto difuminada: la foto ya viene desenfocada (public/fondo.webp, 5 kB) para no gastar
+ * batería del celular aplicando un blur en vivo; encima, un velo oscuro (o claro) la apaga.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url("/fondo.webp") center / cover no-repeat;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--velo);
+}
+
+::selection {
+  background: var(--acento);
+  color: var(--on-acento);
 }
 
 /* Todo lo que se puede tocar muestra la mano (Tailwind v4 deja el cursor por defecto en botones). */
@@ -83,24 +172,8 @@ textarea {
   touch-action: manipulation;
 }
 
-/* Lista con columna de fecha a la izquierda (separada por una línea fina). */
-.hoja {
-  position: relative;
-  background: var(--sheet);
-}
-.hoja::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3.25rem;
-  width: 1px;
-  background: var(--margen);
-  pointer-events: none;
-}
-
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
@@ -108,20 +181,75 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
-.sin-barra {
-  scrollbar-width: none;
-}
-.sin-barra::-webkit-scrollbar {
-  display: none;
+@layer components {
+  /* ---------- Vidrio ---------- */
+
+  /* Tarjeta de vidrio: borde fino, sombra grande y suave, desenfoque del fondo. */
+  .cristal {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--sombra);
+    -webkit-backdrop-filter: var(--cristal);
+    backdrop-filter: var(--cristal);
+  }
+
+  /* Vidrio más opaco para barras flotantes, diálogos y cajones (el contenido de abajo no debe distraer). */
+  .cristal-fuerte {
+    background: color-mix(in srgb, var(--sheet-solido) 88%, transparent);
+    border: 1px solid var(--line);
+    box-shadow: var(--sombra);
+    -webkit-backdrop-filter: var(--cristal);
+    backdrop-filter: var(--cristal);
+  }
+
+  /* Sin soporte de desenfoque, o con "reducir transparencia" activado: superficies sólidas y legibles. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .cristal,
+    .cristal-fuerte {
+      background: var(--sheet-solido);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .cristal,
+    .cristal-fuerte {
+      background: var(--sheet-solido);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Lista con columna de fecha a la izquierda, como el cuaderno del bar (lista de registros del cajón). */
+  .hoja {
+    position: relative;
+  }
+  .hoja::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3.25rem;
+    width: 1px;
+    background: var(--margen);
+    pointer-events: none;
+  }
+
+  /* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
+  .sin-barra {
+    scrollbar-width: none;
+  }
+  .sin-barra::-webkit-scrollbar {
+    display: none;
+  }
 }
 
+/* ---------- Movimiento (solo si la persona no pidió menos movimiento) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .desliza-izq[open] {
-    animation: desliza-izq 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-izq var(--medio) var(--curva);
   }
   .desliza-der[open] {
-    animation: desliza-der 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-der var(--medio) var(--curva);
   }
   @keyframes desliza-izq {
     from {
@@ -136,7 +264,7 @@ textarea {
     }
   }
   .sube {
-    animation: sube 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sube var(--medio) var(--curva);
   }
   @keyframes sube {
     from {
@@ -149,7 +277,7 @@ textarea {
     }
   }
   .aparece {
-    animation: aparece 200ms ease-out;
+    animation: aparece var(--rapido) var(--curva);
   }
   @keyframes aparece {
     from {

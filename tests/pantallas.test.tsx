@@ -112,7 +112,7 @@ describe('dashboard', () => {
     movimientos,
     cierres: [],
   }
-  const props = { panel, filtros: filtrosIniciales(fecha), hoy: fecha, colores: coloresGrafico(false), netoPendiente: 0, pendientes: 0, puedeAnular: false, alVerTodo: () => {}, alAnulado: () => {} }
+  const props = { panel, filtros: filtrosIniciales(fecha), hoy: fecha, colores: coloresGrafico(false), netoPendiente: 0, pendientes: 0, puedeAnular: false, alVerTodo: () => {}, alAnulado: () => {}, alCambiarFiltros: () => {}, alVerSeccion: () => {} }
 
   it('dibuja todas las secciones, no cuenta lo anulado y sugiere transferir', () => {
     const html = renderToString(<Contenido {...props} />)

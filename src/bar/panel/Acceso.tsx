@@ -101,10 +101,10 @@ export function PantallaAcceso({ acceso, alCerrar }: { acceso: Acceso; alCerrar:
 
         <div className="flex items-center justify-between gap-3">
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink-2">
-            <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="size-4 accent-emerald-700" />
+            <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="size-4 accent-acento" />
             Recordarme
           </label>
-          <button type="button" onClick={() => setVerAyuda((v) => !v)} aria-expanded={verAyuda} className="min-h-11 text-sm font-medium text-emerald-800 underline decoration-emerald-300 underline-offset-4">
+          <button type="button" onClick={() => setVerAyuda((v) => !v)} aria-expanded={verAyuda} className="min-h-11 text-sm font-medium text-acento-texto underline decoration-acento-texto/40 underline-offset-4">
             ¿Olvidaste la clave?
           </button>
         </div>

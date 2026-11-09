@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { ChartNoAxesColumn, Table2 } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { dinero, dineroEje, fechaConAnio, fechaCorta, mesCorto, mesLargo } from '../lib/formato'
+import { BotonRedondo, Tarjeta } from '../ui'
 import type { FilaMensual, FlujoMensual, PuntoSaldo, VentaSemanal } from './calculos'
 import type { ColoresGrafico } from './colores'
 
@@ -28,14 +30,14 @@ function ContenidoTooltip({
   if (!active || !payload?.length) return null
   const filas = payload.filter((p) => typeof p.value === 'number' && (!ocultarCeros || p.value !== 0))
   return (
-    <div className="min-w-44 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-lg">
-      <p className="font-semibold text-ink">{titulo(label)}</p>
+    <div className="cristal-fuerte min-w-44 rounded-xl px-3 py-2 text-sm text-ink">
+      <p className="font-semibold">{titulo(label)}</p>
       <ul className="mt-1 space-y-0.5">
         {filas.map((p) => (
           <li key={String(p.name)} className="flex items-center gap-2">
-            <span className="size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden="true" />
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden="true" />
             <span className="text-ink-2">{p.name}</span>
-            <span className="cifras ml-auto pl-3 font-semibold text-ink">{dinero(p.value as number)}</span>
+            <span className="cifras ml-auto pl-3 font-semibold">{dinero(p.value as number)}</span>
           </li>
         ))}
       </ul>
@@ -62,7 +64,7 @@ export function Leyenda({ elementos }: { elementos: { texto: string; color: stri
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-2">
       {elementos.map((e) => (
         <li key={e.texto} className="flex items-center gap-1.5">
-          <span className="size-2.5 shrink-0 rounded-sm" style={{ background: e.color }} aria-hidden="true" />
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden="true" />
           {e.texto}
         </li>
       ))}
@@ -77,7 +79,7 @@ export function TablaDatos({ columnas, filas }: { columnas: string[]; filas: (st
       <thead>
         <tr className="border-b border-line text-left text-ink-2">
           {columnas.map((c, i) => (
-            <th key={c} scope="col" className={`py-1.5 pr-3 font-semibold ${i > 0 ? 'text-right' : ''}`}>
+            <th key={c} scope="col" className={`py-2 pr-3 font-semibold ${i > 0 ? 'text-right' : ''}`}>
               {c}
             </th>
           ))}
@@ -87,7 +89,7 @@ export function TablaDatos({ columnas, filas }: { columnas: string[]; filas: (st
         {filas.map((f, i) => (
           <tr key={i} className="border-b border-grid last:border-b-0">
             {f.map((celda, j) => (
-              <td key={j} className={`py-1.5 pr-3 ${j > 0 ? 'text-right' : ''}`}>
+              <td key={j} className={`py-2 pr-3 ${j > 0 ? 'text-right' : ''}`}>
                 {celda}
               </td>
             ))}
@@ -98,9 +100,15 @@ export function TablaDatos({ columnas, filas }: { columnas: string[]; filas: (st
   )
 }
 
+/**
+ * Tarjeta de un gráfico: título y contexto a la izquierda y, a la derecha, un botón redondo que cambia
+ * el gráfico por su tabla (el nombre del botón no cambia; lo que cambia es `aria-pressed`).
+ * `resumen` es la cifra clave en una línea, sobre el gráfico.
+ */
 export function MarcoGrafico({
   titulo,
   detalle,
+  resumen,
   leyenda,
   tabla,
   descripcionAccesible,
@@ -108,39 +116,51 @@ export function MarcoGrafico({
 }: {
   titulo: string
   detalle?: ReactNode
+  resumen?: ReactNode
   leyenda?: ReactNode
   tabla?: ReactNode
   descripcionAccesible: string
   children: ReactNode
 }) {
+  const [verTabla, setVerTabla] = useState(false)
+  const acciones = tabla ? (
+    <BotonRedondo etiqueta="Ver los datos en tabla" aria-pressed={verTabla} onClick={() => setVerTabla((v) => !v)} className={verTabla ? '!bg-ink !text-paper' : ''}>
+      {verTabla ? <ChartNoAxesColumn className="size-[18px]" aria-hidden="true" /> : <Table2 className="size-[18px]" aria-hidden="true" />}
+    </BotonRedondo>
+  ) : undefined
+
   return (
-    <figure className="min-w-0 rounded-2xl border border-line p-4 sm:p-5">
-      <figcaption>
-        <h3 className="font-semibold">{titulo}</h3>
-        {detalle && <p className="mt-0.5 text-sm text-ink-2">{detalle}</p>}
-      </figcaption>
-      {leyenda}
-      <div className="mt-3" role="img" aria-label={descripcionAccesible}>
-        {children}
-      </div>
-      {tabla && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium text-ink-2 underline decoration-stone-300 underline-offset-4 hover:text-ink">Ver los datos en tabla</summary>
-          <div className="relative mt-2 overflow-x-auto">{tabla}</div>
-        </details>
+    <Tarjeta figura titulo={titulo} detalle={detalle} acciones={acciones}>
+      {verTabla ? (
+        <div className="relative overflow-x-auto">{tabla}</div>
+      ) : (
+        <>
+          {resumen}
+          {leyenda}
+          <div className="mt-3" role="img" aria-label={descripcionAccesible}>
+            {children}
+          </div>
+        </>
       )}
-    </figure>
+    </Tarjeta>
   )
 }
 
 /* ---------- Saldo de caja en el tiempo ---------- */
 
 export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[]; fondo: number | null; colores: ColoresGrafico }) {
+  const gradiente = `relleno-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const datos = puntos.map((p) => ({ t: Date.parse(`${p.fecha}T00:00:00Z`), saldo: p.saldo }))
   const escala = escalaLimpia(Math.max(fondo ?? 0, ...puntos.map((p) => p.saldo)))
   return (
     <ResponsiveContainer width="100%" height={240}>
       <AreaChart data={datos} margin={{ top: 16, right: 12, bottom: 0, left: 0 }}>
+        <defs>
+          <linearGradient id={gradiente} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={colores.ingreso} stopOpacity={0.38} />
+            <stop offset="100%" stopColor={colores.ingreso} stopOpacity={0} />
+          </linearGradient>
+        </defs>
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis
           dataKey="t"
@@ -163,19 +183,25 @@ export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[];
           axisLine={false}
           width={52}
         />
-        <Tooltip
-          cursor={{ stroke: colores.eje }}
-          content={(p) => <ContenidoTooltip {...p} titulo={(t) => fechaConAnio(isoDe(Number(t)))} />}
-        />
-        {fondo !== null && <ReferenceLine y={fondo} stroke={colores.texto} strokeWidth={1} />}
+        <Tooltip cursor={{ stroke: colores.eje }} content={(p) => <ContenidoTooltip {...p} titulo={(t) => fechaConAnio(isoDe(Number(t)))} />} />
+        {/* La línea marca desde dónde conviene llevar al banco; la etiqueta no trae la cifra (el fondo es una referencia interna). */}
+        {fondo !== null && (
+          <ReferenceLine
+            y={fondo}
+            stroke={colores.texto}
+            strokeWidth={1}
+            strokeDasharray="5 5"
+            label={{ value: 'Desde aquí conviene llevar al banco', position: 'insideTopLeft', fill: colores.texto, fontSize: 12 }}
+          />
+        )}
+        {/* El saldo es escalonado (cierra cada día con su valor): una curva suave inventaría valores intermedios. */}
         <Area
           type="stepAfter"
           dataKey="saldo"
           name="Saldo en caja"
           stroke={colores.ingreso}
-          strokeWidth={2}
-          fill={colores.ingreso}
-          fillOpacity={0.1}
+          strokeWidth={2.5}
+          fill={`url(#${gradiente})`}
           dot={false}
           activeDot={{ r: 5, stroke: colores.superficie, strokeWidth: 2, fill: colores.ingreso }}
           isAnimationActive={false}
@@ -191,7 +217,7 @@ export function GraficoFlujo({ datos, colores }: { datos: FlujoMensual[]; colore
   const escala = escalaLimpia(Math.max(0, ...datos.flatMap((d) => [d.ingresos, d.gastos])))
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={2} barCategoryGap="28%">
+      <BarChart data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={3} barCategoryGap="28%">
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis dataKey="mes" tickFormatter={mesCorto} tick={ejeTexto(colores)} stroke={colores.eje} tickLine={false} />
         <YAxis
@@ -205,8 +231,8 @@ export function GraficoFlujo({ datos, colores }: { datos: FlujoMensual[]; colore
           width={52}
         />
         <Tooltip cursor={{ fill: colores.cursor }} content={(p) => <ContenidoTooltip {...p} titulo={(l) => mesLargo(String(l))} />} />
-        <Bar dataKey="ingresos" name="Entró" fill={colores.ingreso} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-        <Bar dataKey="gastos" name="Se gastó" fill={colores.gasto} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+        <Bar dataKey="ingresos" name="Entró" fill={colores.ingreso} radius={[8, 8, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+        <Bar dataKey="gastos" name="Se gastó" fill={colores.gasto} radius={[8, 8, 0, 0]} maxBarSize={22} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -239,29 +265,16 @@ export function GraficoGastosPorMes({
           axisLine={false}
           width={52}
         />
-        <Tooltip
-          cursor={{ fill: colores.cursor }}
-          content={(p) => <ContenidoTooltip {...p} titulo={(l) => mesLargo(String(l))} ocultarCeros />}
-        />
+        <Tooltip cursor={{ fill: colores.cursor }} content={(p) => <ContenidoTooltip {...p} titulo={(l) => mesLargo(String(l))} ocultarCeros />} />
         {series.map((s) => (
-          <Bar
-            key={s.llave}
-            dataKey={s.llave}
-            name={s.nombre}
-            stackId="gastos"
-            fill={s.color}
-            stroke={colores.superficie}
-            strokeWidth={2}
-            maxBarSize={24}
-            isAnimationActive={false}
-          />
+          <Bar key={s.llave} dataKey={s.llave} name={s.nombre} stackId="gastos" fill={s.color} stroke={colores.superficie} strokeWidth={2} maxBarSize={26} isAnimationActive={false} />
         ))}
       </BarChart>
     </ResponsiveContainer>
   )
 }
 
-/* ---------- Ventas por semana ---------- */
+/* ---------- Ventas por semana (columnas con riel gris de fondo) ---------- */
 
 export function GraficoVentasSemana({ datos, colores }: { datos: VentaSemanal[]; colores: ColoresGrafico }) {
   const escala = escalaLimpia(Math.max(0, ...datos.map((d) => d.total)))
@@ -280,17 +293,49 @@ export function GraficoVentasSemana({ datos, colores }: { datos: VentaSemanal[];
           axisLine={false}
           width={52}
         />
-        <Tooltip
-          cursor={{ fill: colores.cursor }}
-          content={(p) => <ContenidoTooltip {...p} titulo={(l) => `Semana del ${fechaConAnio(String(l))}`} />}
+        <Tooltip cursor={false} content={(p) => <ContenidoTooltip {...p} titulo={(l) => `Semana del ${fechaConAnio(String(l))}`} />} />
+        <Bar
+          dataKey="total"
+          name="Ventas"
+          fill={colores.ingreso}
+          radius={[8, 8, 8, 8]}
+          maxBarSize={22}
+          background={{ fill: colores.riel, radius: 8 }}
+          isAnimationActive={false}
         />
-        <Bar dataKey="total" name="Ventas" fill={colores.ingreso} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   )
 }
 
-/* ---------- Barras horizontales en HTML (ranking con valor visible) ---------- */
+/* ---------- Reparto: una sola barra segmentada + lista (cada parte frente al total) ---------- */
+
+export function BarraReparto({ filas }: { filas: { clave: string | number; etiqueta: string; valor: number; color: string; detalle?: string }[] }) {
+  return (
+    <div>
+      {/* Cada tramo ocupa su parte del total; el ancho mínimo evita que las partes pequeñas desaparezcan. */}
+      <div className="flex h-3.5 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {filas.map((f) => (
+          <span key={f.clave} className="h-full" style={{ flex: `${f.valor} 1 0`, minWidth: 6, background: f.color }} />
+        ))}
+      </div>
+      <ul className="mt-4 divide-y divide-line">
+        {filas.map((f) => (
+          <li key={f.clave} className="flex items-center gap-3 py-2.5 text-sm">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: f.color }} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate" title={f.etiqueta}>
+              {f.etiqueta}
+            </span>
+            <span className="cifras shrink-0 font-semibold">{dinero(f.valor)}</span>
+            {f.detalle && <span className="cifras w-10 shrink-0 text-right text-muted">{f.detalle}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/* ---------- Barras horizontales en HTML (ranking con valor visible, sobre un riel) ---------- */
 
 export function BarrasHorizontales({
   filas,
@@ -303,20 +348,18 @@ export function BarrasHorizontales({
       {filas.map((f) => (
         <li key={f.clave}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="flex min-w-0 items-center gap-2 text-ink">
-              <span className="size-2.5 shrink-0 rounded-sm" style={{ background: f.color }} aria-hidden="true" />
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: f.color }} aria-hidden="true" />
               <span className="truncate">{f.etiqueta}</span>
             </span>
-            <span className="cifras shrink-0 font-semibold text-ink">
+            <span className="cifras shrink-0 font-semibold">
               {dinero(f.valor)}
               {f.detalle && <span className="ml-2 font-normal text-muted">{f.detalle}</span>}
             </span>
           </div>
-          <div
-            className="mt-1.5 h-2.5 rounded-r-[4px]"
-            style={{ width: `${maximo ? Math.max(1.5, (f.valor / maximo) * 100) : 0}%`, background: f.color }}
-            aria-hidden="true"
-          />
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-suave" aria-hidden="true">
+            <div className="h-full rounded-full" style={{ width: `${maximo ? Math.max(1.5, (f.valor / maximo) * 100) : 0}%`, background: f.color }} />
+          </div>
         </li>
       ))}
     </ul>

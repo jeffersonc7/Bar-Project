@@ -18,13 +18,13 @@ export default defineConfig({
       manifest: {
         name: 'Caja del Bar',
         short_name: 'Caja del Bar',
-        description: 'Registra ventas, gastos, depósitos y el cierre de caja, incluso sin internet.',
+        description: 'Registra ventas, gastos, transferencias al banco y el cierre de caja, incluso sin internet.',
         lang: 'es',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#F8FAFC',
-        theme_color: '#0F172A',
+        background_color: '#111513',
+        theme_color: '#111513',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
