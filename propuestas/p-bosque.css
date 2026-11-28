@@ -1,0 +1,1080 @@
+/* Bosque (inspiración Silvae): ventana redonda, mapa aéreo, pines y paneles de vidrio. */
+.prop-bosque {
+  --p-fondo: radial-gradient(120% 90% at 50% 0%, #7d9672 0%, #5e7855 60%, #4f6847 100%);
+  --p-fondo-solido: #5e7855;
+  --p-tarjeta-solida: #1b2a19;
+  --p-tinta: #eef4e6;
+  --p-tinta-2: rgba(238, 244, 230, 0.76);
+  --p-linea: rgba(255, 255, 255, 0.15);
+  --p-acento: #c9f35c;
+  --p-sobre-acento: #12210f;
+  --p-radio: 22px;
+  --p-fuente: "Manrope", system-ui, sans-serif;
+  --bo-vidrio: rgba(20, 30, 18, 0.58);
+  --bo-vidrio-2: rgba(255, 255, 255, 0.07);
+  --bo-hoja: rgba(17, 26, 15, 0.8);
+  --bo-sombra: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  --bo-lima: #c9f35c;
+  --bo-lima-g: #c9f35c;
+  --bo-sobre: #12210f;
+  --bo-col: rgba(238, 244, 230, 0.5);
+  --bo-pista: rgba(238, 244, 230, 0.14);
+  --bo-a1: #c9f35c;
+  --bo-a2: #8fd36a;
+  --bo-a3: #4fa97c;
+  --bo-a4: #d6dccb;
+  --bo-marco: #0a0f09;
+  --bo-pin: rgba(16, 24, 14, 0.66);
+  --bo-pin-tinta: #f3f8ec;
+  --bo-velo: linear-gradient(180deg, rgba(8, 14, 8, 0.5), rgba(8, 14, 8, 0.28) 45%, rgba(8, 14, 8, 0.55));
+  --bo-texto-marca: rgba(255, 255, 255, 0.22);
+  --bo-fuente-cifra: "Urbanist", "Manrope", system-ui, sans-serif;
+  padding-bottom: 0;
+}
+.prop-bosque[data-modo="claro"] {
+  --p-fondo: radial-gradient(120% 90% at 50% 0%, #e7f0dc 0%, #d3e2c5 60%, #c4d8b5 100%);
+  --p-fondo-solido: #d3e2c5;
+  --p-tarjeta-solida: #ffffff;
+  --p-tinta: #12281a;
+  --p-tinta-2: #3b5340;
+  --p-linea: rgba(18, 40, 26, 0.14);
+  --p-acento: #3d6b05;
+  --p-sobre-acento: #ffffff;
+  --bo-vidrio: rgba(255, 255, 255, 0.68);
+  --bo-vidrio-2: rgba(255, 255, 255, 0.6);
+  --bo-hoja: rgba(247, 251, 242, 0.86);
+  --bo-sombra: 0 18px 40px -20px rgba(40, 70, 30, 0.45);
+  --bo-lima-g: #5d9a0c;
+  --bo-col: rgba(30, 62, 36, 0.38);
+  --bo-pista: rgba(30, 62, 36, 0.13);
+  --bo-a1: #5d9a0c;
+  --bo-a2: #86b92f;
+  --bo-a3: #2f8a63;
+  --bo-a4: #8d9c82;
+  --bo-marco: #f5f9ef;
+  --bo-pin: rgba(255, 255, 255, 0.78);
+  --bo-pin-tinta: #12281a;
+  --bo-velo: linear-gradient(180deg, rgba(235, 245, 225, 0.3), rgba(235, 245, 225, 0.1) 45%, rgba(235, 245, 225, 0.32));
+  --bo-texto-marca: rgba(255, 255, 255, 0.55);
+}
+
+.prop-bosque h2,
+.prop-bosque h3,
+.prop-bosque p {
+  margin: 0;
+}
+.prop-bosque button {
+  font-family: inherit;
+}
+.prop-bosque .bo-vidrio {
+  background: var(--bo-vidrio);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--p-linea);
+  border-radius: 24px;
+  box-shadow: var(--bo-sombra);
+  color: var(--p-tinta);
+}
+.prop-bosque small,
+.prop-bosque .bo-mini {
+  font-size: 11.5px;
+  color: var(--p-tinta-2);
+  font-weight: 500;
+}
+.prop-bosque .p-cifras {
+  font-family: var(--bo-fuente-cifra);
+}
+.prop-bosque .bo-lima {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 8px 22px -8px rgba(160, 220, 40, 0.8);
+  transition: transform 0.25s var(--curva), filter 0.25s;
+}
+.prop-bosque .bo-lima:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+.prop-bosque .bo-lima:active {
+  transform: scale(0.97);
+}
+.prop-bosque .bo-lima .p-icono {
+  font-size: 18px;
+}
+
+/* ---------- Ventana ---------- */
+.prop-bosque .bo-marca {
+  position: absolute;
+  top: calc(var(--alto-selector) - 0.36em);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 800 clamp(70px, 15vw, 200px) / 1 "Urbanist", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--bo-texto-marca);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.prop-bosque .bo-ventana {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #1b2c18;
+  color: var(--p-tinta);
+}
+.prop-bosque .bo-mapa {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--alto-escena) + 40px);
+  z-index: -1;
+  overflow: hidden;
+  background: #1b2c18;
+}
+.prop-bosque[data-modo="claro"] .bo-mapa,
+.prop-bosque[data-modo="claro"] .bo-ventana {
+  background: #a9bf93;
+}
+.prop-bosque .bo-mapa canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.prop-bosque .bo-mapa canvas.listo {
+  opacity: 1;
+}
+.prop-bosque .bo-velo {
+  position: absolute;
+  inset: 0;
+  background: var(--bo-velo);
+}
+
+/* ---------- Barra superior ---------- */
+.prop-bosque .bo-top {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prop-bosque .bo-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 19px/1 "Urbanist", sans-serif;
+  color: var(--p-tinta);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.prop-bosque[data-modo="claro"] .bo-logo {
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.6);
+}
+.prop-bosque .bo-logo em {
+  color: var(--bo-lima);
+  font-style: normal;
+}
+.prop-bosque[data-modo="claro"] .bo-logo em {
+  color: var(--bo-lima-g);
+}
+.prop-bosque .bo-logo-i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+  font-size: 19px;
+}
+.prop-bosque .bo-logo b {
+  font-weight: 800;
+}
+.prop-bosque .bo-buscar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bo-pin);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--p-linea);
+  color: var(--p-tinta-2);
+}
+.prop-bosque .bo-buscar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--p-tinta);
+  font: 500 13.5px "Manrope", sans-serif;
+}
+.prop-bosque .bo-buscar input::placeholder {
+  color: var(--p-tinta-2);
+  opacity: 1;
+}
+.prop-bosque .bo-buscar:focus-within {
+  outline: 2px solid var(--bo-lima);
+}
+.prop-bosque .bo-top-der {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prop-bosque .bo-icono {
+  position: relative;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--p-linea);
+  background: var(--bo-pin);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--p-tinta);
+  font-size: 18px;
+}
+.prop-bosque .bo-punto-aviso {
+  position: absolute;
+  top: 10px;
+  right: 11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bo-lima);
+  border: 2px solid #0e160d;
+}
+.prop-bosque .bo-reg-top {
+  display: none;
+}
+.prop-bosque .bo-yo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prop-bosque .bo-yo > span:not(.bo-avatar) {
+  display: none;
+}
+.prop-bosque .bo-yo b {
+  display: block;
+  font-size: 13px;
+  color: var(--p-tinta);
+}
+.prop-bosque .bo-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bo-vidrio-2);
+  border: 1px solid var(--p-linea);
+  font: 800 12px "Urbanist", sans-serif;
+  color: var(--p-tinta);
+}
+.prop-bosque .bo-avatar.lima {
+  background: var(--bo-lima);
+  border-color: transparent;
+  color: var(--bo-sobre);
+}
+.prop-bosque .bo-top .bo-avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--bo-pin);
+}
+
+/* ---------- Escena (pines) ---------- */
+.prop-bosque {
+  --alto-escena: clamp(350px, 47dvh, 470px);
+}
+.prop-bosque .bo-escena {
+  position: relative;
+  z-index: 2;
+  height: var(--alto-escena);
+}
+.prop-bosque .bo-pin {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  max-width: 78vw;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--p-linea);
+  background: var(--bo-pin);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--bo-pin-tinta);
+  font-size: 12.5px;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.prop-bosque .bo-pin b {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prop-bosque .bo-pin span {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.prop-bosque .bo-pt {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c, var(--bo-lima));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+.prop-bosque[data-modo="claro"] .bo-pt {
+  box-shadow: 0 0 0 3px rgba(18, 40, 26, 0.15);
+}
+.prop-bosque .bo-pin.on {
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+  border-color: transparent;
+  min-height: 38px;
+  font-size: 13.5px;
+  z-index: 2;
+}
+.prop-bosque .bo-pin.on .bo-pt {
+  background: var(--bo-sobre);
+  box-shadow: 0 0 0 3px rgba(18, 33, 15, 0.22);
+}
+.prop-bosque .bo-pin.on::after {
+  color: var(--bo-lima);
+}
+.prop-bosque[data-modo="claro"] .bo-pin.on::after {
+  color: #6aa516;
+}
+.prop-bosque .bo-capas,
+.prop-bosque .bo-redondo {
+  display: none;
+}
+
+/* ---------- Hoja (celular) ---------- */
+.prop-bosque .bo-hoja {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -26px;
+  padding: 10px 14px 120px;
+  border-radius: 30px 30px 0 0;
+  background: var(--bo-hoja);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  border-top: 1px solid var(--p-linea);
+  box-shadow: 0 -16px 40px -16px rgba(0, 0, 0, 0.5);
+}
+.prop-bosque .bo-asa {
+  align-self: center;
+  width: 42px;
+  height: 5px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  background: var(--p-tinta-2);
+  opacity: 0.55;
+}
+.prop-bosque .bo-derecha,
+.prop-bosque .bo-tarjetas {
+  display: contents;
+}
+.prop-bosque .bo-resumen {
+  order: 1;
+  padding: 4px 0 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.prop-bosque .bo-reparto {
+  order: 2;
+}
+.prop-bosque .bo-ventas {
+  order: 3;
+}
+.prop-bosque .bo-siguiente {
+  order: 4;
+}
+.prop-bosque .bo-registros {
+  order: 5;
+}
+.prop-bosque .bo-vidrio {
+  padding: 16px;
+}
+.prop-bosque .bo-vidrio > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.prop-bosque .bo-vidrio h2 {
+  font: 800 16px/1.2 "Urbanist", sans-serif;
+  letter-spacing: 0.01em;
+}
+.prop-bosque .bo-selec {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--p-linea);
+  background: var(--bo-vidrio-2);
+  color: var(--p-tinta);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.prop-bosque button.bo-selec {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.prop-bosque .bo-resumen .bo-selec {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+.prop-bosque .bo-fichas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.prop-bosque .bo-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--bo-vidrio-2);
+  border: 1px solid var(--p-linea);
+}
+.prop-bosque .bo-ficha > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-tinta-2);
+}
+.prop-bosque .bo-ficha strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.prop-bosque .bo-pild {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.prop-bosque .bo-pild.suave {
+  background: var(--bo-vidrio-2);
+  color: var(--p-tinta);
+  border: 1px solid var(--p-linea);
+  font-weight: 700;
+}
+.prop-bosque .bo-ficha.anillo {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.prop-bosque .bo-ficha.anillo > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.prop-bosque .bo-ficha.anillo span {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--p-tinta-2);
+}
+.prop-bosque .bo-anillo {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 54px;
+}
+.prop-bosque .bo-anillo b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Siguiente paso */
+.prop-bosque .bo-siguiente {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prop-bosque .bo-siguiente h3 {
+  font: 800 19px/1.2 "Urbanist", sans-serif;
+}
+.prop-bosque .bo-persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 999px;
+  background: var(--bo-vidrio-2);
+  border: 1px solid var(--p-linea);
+}
+.prop-bosque .bo-persona > div {
+  flex: 1;
+  min-width: 0;
+}
+.prop-bosque .bo-persona b {
+  display: block;
+  font-size: 13.5px;
+}
+.prop-bosque .bo-flecha {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+}
+.prop-bosque .bo-segmentos {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+.prop-bosque .bo-segmentos i {
+  height: 9px;
+  border-radius: 5px;
+  background: var(--bo-pista);
+}
+.prop-bosque .bo-segmentos i.lleno {
+  background: var(--bo-lima-g);
+}
+.prop-bosque .bo-segmentos i.fondo {
+  background: color-mix(in srgb, var(--p-tinta) 42%, transparent);
+}
+
+/* Últimos registros */
+.prop-bosque .bo-registros ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prop-bosque .bo-reg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--p-linea);
+}
+.prop-bosque .bo-reg:first-child {
+  border-top: 0;
+}
+.prop-bosque .bo-reg > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.prop-bosque .bo-reg b {
+  display: block;
+  font-size: 13px;
+}
+.prop-bosque .bo-reg small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-bosque .bo-reg .der {
+  text-align: right;
+}
+.prop-bosque .bo-reg .der b {
+  font-family: var(--bo-fuente-cifra);
+}
+.prop-bosque .bo-reg .neg {
+  color: var(--p-tinta);
+}
+
+/* Reparto de gastos */
+.prop-bosque .bo-reparto-cuerpo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.prop-bosque .bo-arcos {
+  position: relative;
+  flex: none;
+  width: 130px;
+  height: 130px;
+}
+.prop-bosque .bo-arcos-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+.prop-bosque .bo-arcos-centro small {
+  margin-top: 3px;
+  font-family: "Manrope", sans-serif;
+  font-size: 10.5px;
+}
+.prop-bosque .bo-leyenda {
+  flex: 1;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.prop-bosque .bo-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.prop-bosque .bo-leyenda i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.prop-bosque .bo-leyenda span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-bosque .bo-leyenda b {
+  font-family: var(--bo-fuente-cifra);
+  font-weight: 800;
+}
+
+/* Ventas por semana */
+.prop-bosque .bo-graf {
+  display: flex;
+  gap: 8px;
+}
+.prop-bosque .bo-eje {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--p-tinta-2);
+  font-family: var(--bo-fuente-cifra);
+}
+.prop-bosque .bo-cols {
+  flex: 1;
+  min-width: 0;
+}
+.prop-bosque .bo-cols > .p-svg {
+  height: 100px;
+  background: repeating-linear-gradient(to bottom, var(--bo-pista) 0 1px, transparent 1px 50px);
+}
+.prop-bosque .bo-cols-pie {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--p-tinta-2);
+  font-weight: 600;
+}
+.prop-bosque .bo-cols-pie .mejor {
+  color: var(--p-acento);
+  font-weight: 800;
+}
+
+/* ---------- Celular: píldora flotante abajo ---------- */
+.prop-bosque .bo-riel {
+  position: fixed;
+  z-index: 30;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  max-width: calc(100vw - 24px);
+  border-radius: 999px;
+  background: var(--bo-hoja);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+  border: 1px solid var(--p-linea);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.6);
+}
+.prop-bosque[data-modo="oscuro"] .bo-riel {
+  background: rgba(14, 22, 12, 0.88);
+}
+.prop-bosque .bo-riel > button:not(.bo-lima) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: none;
+  color: var(--p-tinta-2);
+  font-size: 20px;
+  transition: background 0.2s, color 0.2s;
+}
+.prop-bosque .bo-riel > button.on {
+  background: var(--bo-lima);
+  color: var(--bo-sobre);
+}
+.prop-bosque .bo-riel .ocultar-cel {
+  display: none;
+}
+.prop-bosque .bo-riel .bo-lima {
+  margin-left: 4px;
+  padding: 0 18px 0 14px;
+  min-height: 46px;
+}
+
+@media (max-width: 380px) {
+  .prop-bosque .bo-logo b {
+    display: none;
+  }
+  .prop-bosque .bo-ficha strong {
+    font-size: 19px;
+  }
+  .prop-bosque .bo-arcos {
+    width: 112px;
+    height: 112px;
+  }
+  .prop-bosque .bo-reparto-cuerpo {
+    gap: 10px;
+  }
+}
+
+/* ---------- Escritorio: la composición de la referencia ---------- */
+@media (min-width: 900px) {
+  .prop-bosque {
+    padding: 52px 28px 22px;
+    --alto-ventana: max(700px, calc(100dvh - var(--alto-selector) - 22px - 78px));
+  }
+  .prop-bosque .bo-marca {
+    top: calc(var(--alto-selector) + 4px);
+    font-size: clamp(90px, 11vw, 170px);
+  }
+  .prop-bosque .bo-ventana {
+    height: var(--alto-ventana);
+    margin-top: 78px;
+    border: 7px solid var(--bo-marco);
+    border-radius: 38px;
+    box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
+  }
+  .prop-bosque .bo-mapa {
+    inset: 0;
+    height: auto;
+  }
+  .prop-bosque .bo-mapa canvas {
+    transform-origin: 60% 45%;
+  }
+  .prop-bosque .bo-top {
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    gap: 22px;
+  }
+  .prop-bosque .bo-buscar {
+    flex: none;
+    width: min(400px, 34vw);
+    margin-left: 6px;
+  }
+  .prop-bosque .bo-top-der {
+    margin-left: auto;
+    gap: 10px;
+  }
+  .prop-bosque .bo-icono {
+    display: grid;
+  }
+  .prop-bosque .bo-reg-top {
+    display: inline-flex;
+  }
+  .prop-bosque .bo-yo > span:not(.bo-avatar) {
+    display: block;
+  }
+  .prop-bosque .bo-top .bo-avatar {
+    width: 40px;
+    height: 40px;
+  }
+  /* Riel vertical a la izquierda */
+  .prop-bosque .bo-riel {
+    position: absolute;
+    z-index: 5;
+    top: 84px;
+    left: 18px;
+    bottom: auto;
+    translate: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    max-width: none;
+    border-radius: 28px;
+    background: var(--bo-vidrio);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: var(--bo-sombra);
+  }
+  .prop-bosque[data-modo="oscuro"] .bo-riel {
+    background: var(--bo-vidrio);
+  }
+  .prop-bosque .bo-riel > button:not(.bo-lima) {
+    width: 42px;
+    height: 42px;
+    font-size: 19px;
+  }
+  .prop-bosque .bo-riel .ocultar-cel {
+    display: grid;
+  }
+  .prop-bosque .bo-riel .bo-lima {
+    display: none;
+  }
+  .prop-bosque .bo-riel > button:not(.bo-lima):hover {
+    background: var(--bo-vidrio-2);
+  }
+  .prop-bosque .bo-riel > button.on:hover {
+    background: var(--bo-lima);
+  }
+  /* Escena con pines sobre todo el mapa */
+  .prop-bosque .bo-escena {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    pointer-events: none;
+  }
+  .prop-bosque .bo-escena > * {
+    pointer-events: auto;
+  }
+  .prop-bosque .bo-pin {
+    left: var(--x);
+    top: var(--y);
+    min-height: 36px;
+    max-width: none;
+    font-size: 13px;
+    padding: 0 15px 0 11px;
+  }
+  .prop-bosque .bo-pin.on {
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .prop-bosque .bo-capas {
+    position: absolute;
+    right: 400px;
+    top: 44%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .prop-bosque .bo-capas button {
+    min-height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--p-linea);
+    background: var(--bo-pin);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--bo-pin-tinta);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .prop-bosque .bo-capas button.on {
+    background: var(--bo-lima);
+    color: var(--bo-sobre);
+    border-color: transparent;
+  }
+  .prop-bosque .bo-redondo {
+    position: absolute;
+    left: 47%;
+    top: 61%;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 1px solid var(--p-linea);
+    background: var(--bo-pin);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    color: var(--bo-pin-tinta);
+    font-size: 30px;
+    box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.6);
+    transition: transform 0.25s var(--curva), background 0.25s, color 0.25s;
+  }
+  .prop-bosque .bo-redondo:hover {
+    transform: scale(1.08);
+    background: var(--bo-lima);
+    color: var(--bo-sobre);
+  }
+  /* Hoja y paneles pasan a flotar sobre el mapa */
+  .prop-bosque .bo-hoja {
+    display: contents;
+  }
+  .prop-bosque .bo-asa {
+    display: none;
+  }
+  .prop-bosque .bo-derecha {
+    position: absolute;
+    z-index: 4;
+    top: 70px;
+    right: 18px;
+    bottom: 18px;
+    width: 346px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .prop-bosque .bo-derecha > * {
+    order: 0;
+  }
+  .prop-bosque .bo-resumen {
+    padding: 14px;
+    background: var(--bo-vidrio);
+    border: 1px solid var(--p-linea);
+    box-shadow: var(--bo-sombra);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+  }
+  .prop-bosque .bo-registros {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .prop-bosque .bo-registros .bo-reg:nth-child(n + 4) {
+    display: none;
+  }
+  .prop-bosque .bo-tarjetas {
+    position: absolute;
+    z-index: 4;
+    left: 86px;
+    right: 384px;
+    bottom: 18px;
+    display: grid;
+    grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.3fr);
+    gap: 14px;
+    align-items: end;
+  }
+  .prop-bosque .bo-tarjetas > * {
+    order: 0;
+  }
+  .prop-bosque .bo-vidrio {
+    padding: 15px 16px;
+  }
+  .prop-bosque .bo-arcos {
+    width: 118px;
+    height: 118px;
+  }
+  .prop-bosque .bo-arcos-centro {
+    font-size: 19px;
+  }
+  .prop-bosque .bo-reparto-cuerpo {
+    gap: 14px;
+  }
+  .prop-bosque .bo-leyenda {
+    gap: 7px;
+  }
+  .prop-bosque .bo-ficha strong {
+    font-size: 21px;
+  }
+  .prop-bosque .bo-vidrio > header {
+    margin-bottom: 10px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1180px) {
+  .prop-bosque .bo-capas {
+    display: none;
+  }
+}
+
+/* ---------- Movimiento extra (solo si no se pide reducir) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .prop-bosque .bo-mapa canvas.listo {
+    animation: bo-zoom 46s ease-in-out infinite alternate;
+  }
+  @keyframes bo-zoom {
+    to {
+      transform: scale(1.09) translate(-1.2%, 0.8%);
+    }
+  }
+  .prop-bosque .bo-pin {
+    transition: background 0.25s, transform 0.25s;
+  }
+  .prop-bosque .bo-segmentos i.lleno,
+  .prop-bosque .bo-segmentos i.fondo {
+    animation: bo-seg 0.5s var(--curva) both;
+    animation-delay: calc(var(--i) * 70ms + 500ms);
+  }
+  @keyframes bo-seg {
+    from {
+      transform: scaleY(0.2);
+      opacity: 0;
+    }
+  }
+  .prop-bosque .bo-hoja {
+    animation: bo-sube 0.8s var(--curva) both;
+  }
+  @keyframes bo-sube {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
+  .prop-bosque .bo-hoja {
+    animation: none;
+  }
+}

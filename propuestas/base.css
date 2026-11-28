@@ -22,9 +22,13 @@ body {
   min-height: 100%;
 }
 body {
+  background: #0e0e10;
   font-family: system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+html[data-modo="claro"] body {
+  background: #f3f2ee;
 }
 button {
   font: inherit;
@@ -84,11 +88,11 @@ button {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 100;
-  height: var(--alto-selector);
+  height: calc(var(--alto-selector) + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
   background: rgba(14, 14, 16, 0.78);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
@@ -129,13 +133,21 @@ button {
   color: #111;
   font-size: 12px;
 }
+.selector .selector-num {
+  flex: none;
+}
 .selector .selector-ref {
   font-weight: 500;
   opacity: 0.65;
 }
+@media (max-width: 480px) {
+  .selector .selector-ref {
+    display: none;
+  }
+}
 .selector-menu {
   position: fixed;
-  top: calc(var(--alto-selector) + 6px);
+  top: calc(var(--alto-selector) + env(safe-area-inset-top, 0px) + 6px);
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
   z-index: 101;
@@ -322,16 +334,18 @@ button {
       stroke-dashoffset: var(--largo);
     }
   }
-  .p-traza {
-    stroke-dasharray: 1;
-    animation: p-traza 1.4s var(--curva) 0.2s both;
+  /* Líneas que "se dibujan": se revelan de izquierda a derecha con un recorte (no con stroke-dasharray,
+     que con vector-effect: non-scaling-stroke se rompía en trazos sueltos). */
+  .p-traza,
+  .p-revela {
+    animation: p-revela 1.3s var(--curva) 0.2s both;
   }
-  @keyframes p-traza {
+  @keyframes p-revela {
     from {
-      stroke-dashoffset: 1;
+      clip-path: inset(-20px 100% -20px -20px);
     }
     to {
-      stroke-dashoffset: 0;
+      clip-path: inset(-20px -20px -20px -20px);
     }
   }
   .p-viva {

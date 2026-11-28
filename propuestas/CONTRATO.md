@@ -21,7 +21,7 @@ en modo claro y oscuro, con animaciones.
 ## Lo que ya tienes
 - `d` = datos de ejemplo (mira `datos.js`, función `calcular`): `d.caja.efectivo`, `d.caja.paraTransferir`,
   `d.totales` (entro, gasto, resultado, alBanco, ventas), `d.deltas` (fracción vs. periodo anterior o null),
-  `d.porCategoria` [{corto, total, parte}], `d.ventasSemana` [{semana, total}], `d.flujoMensual`
+  `d.porCategoria` [{corto, total, parte}], `d.ventasSemana` [{semana, total}], `d.flujoSemanal` [{corto, ingresos, gastos, resultado}] (13 semanas), `d.flujoMensual`
   [{corto, ingresos, gastos, resultado}], `d.saldoDiario` [{fecha, saldo}], `d.vendedores` [{nombre,
   iniciales, total, ventas}], `d.ventasResumen` {total, dias, promedio, mejorDia}, `d.hoyResumen`,
   `d.ultimos` [{fecha, corto, tipo, monto, detalle, persona, iniciales, revisar, anulado}], `d.porRevisar`,

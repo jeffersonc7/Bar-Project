@@ -150,6 +150,20 @@ function calcular(estado) {
   }
   const ventasSemana = [...semanas.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([semana, total]) => ({ semana, total: r2(total) }))
 
+  // Semana a semana (de lunes a domingo): entró, se gastó y quedó.
+  const lunesDe = (f) => sumarDias(f, -((diaSemana(f) + 6) % 7))
+  const porSemana = new Map()
+  for (const m of actuales) {
+    const l = lunesDe(m.fecha)
+    const f = porSemana.get(l) ?? { semana: l, ingresos: 0, gastos: 0 }
+    if (m.tipo === 'ingreso') f.ingresos += m.monto
+    if (m.tipo === 'gasto') f.gastos += m.monto
+    porSemana.set(l, f)
+  }
+  const flujoSemanal = [...porSemana.values()]
+    .sort((a, b) => a.semana.localeCompare(b.semana))
+    .map((f) => ({ semana: f.semana, corto: fechaCorta(f.semana), ingresos: r2(f.ingresos), gastos: r2(f.gastos), resultado: r2(f.ingresos - f.gastos) }))
+
   // Mes a mes.
   const meses = new Map()
   for (const m of actuales) {
@@ -180,7 +194,9 @@ function calcular(estado) {
     porPersona.set(m.vendedor, p)
     porDia.set(m.fecha, (porDia.get(m.fecha) ?? 0) + m.monto)
   }
-  const vendedores = [...porPersona.values()].map((p) => ({ ...p, total: r2(p.total), iniciales: iniciales(p.nombre) })).sort((a, b) => b.total - a.total)
+  const semanasOrden = ventasSemana.map((s) => s.semana)
+  const semanasDe = (nombre) => semanasOrden.map((l) => r2(actuales.filter((m) => m.categoria_id === 1 && m.vendedor === nombre && lunesDe(m.fecha) === l).reduce((t, m) => t + m.monto, 0)))
+  const vendedores = [...porPersona.values()].map((p) => ({ ...p, total: r2(p.total), iniciales: iniciales(p.nombre), semanas: semanasDe(p.nombre) })).sort((a, b) => b.total - a.total)
   const mejor = [...porDia.entries()].sort(([, a], [, b]) => b - a)[0]
   const ventasResumen = {
     total: t.ventas,
@@ -215,6 +231,7 @@ function calcular(estado) {
     porCategoria,
     ventasSemana,
     flujoMensual,
+    flujoSemanal,
     saldoDiario,
     vendedores,
     ventasResumen,

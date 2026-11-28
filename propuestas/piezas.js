@@ -16,10 +16,10 @@ export function sparkline(valores, { color = 'currentColor', alto = 32, relleno 
   const y = (v) => alto - 2 - ((v - min) / (max - min || 1)) * (alto - 4)
   const linea = valores.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(' ')
   const id = nuevoId('sp')
-  return `<svg class="p-svg" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" aria-hidden="true">
+  return `<svg class="p-svg p-revela" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${relleno ? `<path d="${linea} L${ancho},${alto} L0,${alto} Z" fill="url(#${id})"/>` : ''}
-    <path class="p-traza" d="${linea}" fill="none" stroke="${color}" stroke-width="${grosor}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+    <path d="${linea}" fill="none" stroke="${color}" stroke-width="${grosor}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`
 }
 
@@ -64,11 +64,11 @@ export function linea(valores, { color = 'currentColor', alto = 120, escalonada 
   }
   const id = nuevoId('ln')
   const ref = referencia !== null ? `<line x1="0" x2="${ancho}" y1="${y(referencia).toFixed(2)}" y2="${y(referencia).toFixed(2)}" stroke="${colorReferencia}" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''
-  return `<svg class="p-svg" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" aria-hidden="true">
+  return `<svg class="p-svg p-revela" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".38"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${ref}
     ${relleno ? `<path d="${d} L${ancho},${alto} L0,${alto} Z" fill="url(#${id})"/>` : ''}
-    <path class="p-traza" d="${d}" fill="none" stroke="${color}" stroke-width="${grosor}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="${grosor}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`
 }
 
