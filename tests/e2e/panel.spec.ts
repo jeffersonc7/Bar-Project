@@ -205,3 +205,44 @@ test('si la Data API está apagada, explica qué hacer', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText(/falta activar la Data API/).first()).toBeVisible({ timeout: 15_000 })
 })
+
+test('en celulares chicos la página no se mueve hacia los lados, ni con la hoja de filtros abierta', async ({ page }) => {
+  await simularSupabase(page)
+  for (const ancho of [360, 390]) {
+    await page.setViewportSize({ width: ancho, height: 800 })
+    await page.goto('/')
+    await expect(page.locator('#resumen')).toContainText('$241.68')
+    await sinDesborde(page)
+    await page.getByRole('button', { name: 'Filtros' }).click()
+    const hoja = page.getByRole('dialog', { name: 'Filtros' })
+    await expect(hoja).toBeVisible()
+    await sinDesborde(page)
+    await hoja.getByRole('button', { name: 'Ver resultados' }).click()
+  }
+})
+
+test('el menú marca la sección que se está viendo', async ({ page }) => {
+  test.skip(esMovil(page), 'el menú lateral es de escritorio')
+  await simularSupabase(page)
+  await page.goto('/')
+  await expect(page.locator('#gastos')).toBeAttached() // el contenido se descarga aparte
+  const nav = page.getByRole('navigation', { name: 'Secciones' })
+  await expect(nav.getByRole('button', { name: 'Resumen' })).toHaveAttribute('aria-current', 'true')
+  const gastos = nav.getByRole('button', { name: 'En qué se gastó' })
+  await gastos.click()
+  await expect(gastos).toHaveAttribute('aria-current', 'true')
+  await expect(nav.getByRole('button', { name: 'Resumen' })).not.toHaveAttribute('aria-current', 'true')
+  const ventas = nav.getByRole('button', { name: 'Ventas' })
+  await ventas.click()
+  await expect(ventas).toHaveAttribute('aria-current', 'true')
+})
+
+test('en la hoja de filtros el periodo elegido queda marcado', async ({ page }) => {
+  test.skip(!esMovil(page), 'la hoja de filtros es del celular')
+  await simularSupabase(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Filtros' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Filtros' })
+  await hoja.getByText('6 meses', { exact: true }).click()
+  await expect(hoja.getByRole('radio', { name: '6 meses' })).toBeChecked()
+})

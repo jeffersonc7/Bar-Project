@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../lib/formato'
 import type { Panel } from '../lib/rpc'
@@ -11,6 +11,7 @@ import {
   gastosPorCategoria,
   gastosPorMes,
   mesesDelRango,
+  recortarDesde,
   resumenVentas,
   saldoEnRango,
   SIN_VENDEDOR,
@@ -145,6 +146,7 @@ export default function Contenido({
   puedeAnular,
   alVerTodo,
   alAnulado,
+  alVerSeccion,
 }: {
   panel: Panel
   filtros: Filtros
@@ -157,17 +159,45 @@ export default function Contenido({
   puedeAnular: boolean
   alVerTodo: () => void
   alAnulado: () => void
+  /** Avisa qué sección se está viendo (para marcarla en la navegación). */
+  alVerSeccion?: (id: string) => void
 }) {
   const [aAnular, setAAnular] = useState<Movimiento | null>(null)
   const [avisoAnulado, setAvisoAnulado] = useState(false)
+  const raiz = useRef<HTMLDivElement>(null)
   const rango = useMemo(() => rangoDeFiltros(filtros, hoy), [filtros, hoy])
+
+  // El aviso de "anulado" se apaga solo (antes se quedaba para siempre).
+  useEffect(() => {
+    if (!avisoAnulado) return
+    const t = window.setTimeout(() => setAvisoAnulado(false), 8000)
+    return () => window.clearTimeout(t)
+  }, [avisoAnulado])
+
+  // Marca la sección visible. Vive aquí (y no en el panel) porque este contenido carga aparte:
+  // desde el panel el observador se enganchaba antes de que existieran las secciones.
+  useEffect(() => {
+    const el = raiz.current
+    if (!alVerSeccion || !el || typeof IntersectionObserver === 'undefined') return
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visible = entradas.find((e) => e.isIntersecting)
+        if (visible) alVerSeccion(visible.target.id)
+      },
+      { rootMargin: '-20% 0px -70% 0px' },
+    )
+    el.querySelectorAll('section[id]').forEach((s) => observador.observe(s))
+    return () => observador.disconnect()
+  }, [alVerSeccion])
 
   const c = useMemo(() => {
     const todos = panel.movimientos
     const filtrados = aplicarFiltros(todos, filtros, rango)
     const previo = rangoAnterior(rango)
     const anteriores = previo ? aplicarFiltros(todos, filtros, previo) : null
-    const meses = mesesDelRango(rango, todos)
+    // Los gráficos arrancan en la primera fecha con movimientos (un "Desde" muy antiguo no los llena de ceros).
+    const rangoGraficos = recortarDesde(rango, todos)
+    const meses = mesesDelRango(rangoGraficos, todos)
     const categoriasGasto = panel.categorias.filter((cat) => cat.tipo === 'gasto')
     return {
       filtrados,
@@ -179,8 +209,8 @@ export default function Contenido({
       porMes: gastosPorMes(filtrados, meses, categoriasGasto),
       flujo: flujoPorMes(filtrados, meses),
       // El saldo es de toda la caja: no depende de los filtros de tipo o categoría.
-      saldo: saldoEnRango(todos, rango),
-      semanas: ventasPorSemana(filtrados, rango),
+      saldo: saldoEnRango(todos, rangoGraficos),
+      semanas: ventasPorSemana(filtrados, rangoGraficos),
       vendedores: ventasPorVendedor(filtrados),
       ventas: resumenVentas(filtrados),
       grandes: gastosMasGrandes(filtrados),
@@ -214,7 +244,7 @@ export default function Contenido({
   if (c.porRevisar) consejos.push(<><strong>{c.porRevisar}</strong> {c.porRevisar === 1 ? 'movimiento tiene' : 'movimientos tienen'} datos por revisar.</>)
 
   return (
-    <div className="space-y-14 sm:space-y-16">
+    <div ref={raiz} className="space-y-14 sm:space-y-16">
       <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} principal>
         {(avisoAnulado || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
@@ -457,7 +487,7 @@ export default function Contenido({
       </Seccion>
 
       <Seccion id="historial" titulo="Historial" descripcion="Todos los movimientos con estos filtros. Para corregir un error, se anula el movimiento y se registra de nuevo.">
-        <Historial movimientos={c.filtrados} puedeAnular={puedeAnular} alAnular={setAAnular} />
+        <Historial movimientos={c.filtrados} reiniciarAl={filtros} puedeAnular={puedeAnular} alAnular={setAAnular} />
       </Seccion>
 
       <AnularDialogo

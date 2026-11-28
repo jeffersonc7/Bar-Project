@@ -2,11 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useQueryClient } from '@tanstack/react-query'
 import { rangoDe } from '../dashboard/calculos'
 import { coloresGrafico } from '../dashboard/colores'
-import { horaCorta, hoyEnBar } from '../lib/formato'
+import { deLaHora, hoyEnBar } from '../lib/formato'
 import { useMenosMovimiento } from '../lib/hooks'
 import { explicarErrorServidor } from '../lib/rpc'
 import { netoPendiente } from '../registrar/caja'
 import { useCaja } from '../registrar/useCaja'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { Aviso, Boton, Dialogo } from '../ui'
 import { PantallaAcceso, useAcceso } from './Acceso'
 import { Encabezado, type EstadoEnvio } from './Encabezado'
@@ -17,7 +18,7 @@ import { borrarSesion, guardarSesion, leerSesion, type Sesion } from './sesion'
 import { usePanel } from './usePanel'
 
 // Los gráficos se descargan aparte para que la primera pantalla abra rápido en el celular.
-const Contenido = lazy(() => import('../dashboard/Contenido'))
+const cargarContenido = () => import('../dashboard/Contenido')
 
 const SECCIONES = [
   { id: 'resumen', texto: 'Resumen' },
@@ -41,6 +42,10 @@ export function Panel() {
   const [verAcceso, setVerAcceso] = useState(false)
   const [registrando, setRegistrando] = useState(false)
   const [seccion, setSeccion] = useState('resumen')
+  // Si el trozo de código del contenido no se descarga (mala señal), "Reintentar" crea un lazy nuevo
+  // (el lazy anterior se queda con el fallo guardado).
+  const [intentoContenido, setIntentoContenido] = useState(0)
+  const Contenido = useMemo(() => lazy(cargarContenido), [intentoContenido])
 
   const panel = usePanel()
   const caja = useCaja(sesion)
@@ -70,27 +75,11 @@ export function Panel() {
     setSesion(null)
   }, [])
 
-  // Si la clave cambió (el servidor la rechaza al registrar), se pide entrar de nuevo.
+  // Si la clave cambió o no existe (el servidor la rechaza), se pide entrar de nuevo. Un bloqueo temporal
+  // por intentos fallidos NO cierra la sesión: lo registrado se guarda y se envía cuando se levante.
   useEffect(() => {
-    if (caja.problemaClave) salir()
-  }, [caja.problemaClave, salir])
-
-  // Resalta en la barra lateral la sección que se está viendo.
-  useEffect(() => {
-    if (!datos) return
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        const visible = entradas.find((e) => e.isIntersecting)
-        if (visible) setSeccion(visible.target.id)
-      },
-      { rootMargin: '-20% 0px -70% 0px' },
-    )
-    for (const s of SECCIONES) {
-      const el = document.getElementById(s.id)
-      if (el) observador.observe(el)
-    }
-    return () => observador.disconnect()
-  }, [datos])
+    if (caja.sesionInvalida) salir()
+  }, [caja.sesionInvalida, salir])
 
   const personas = useMemo(() => (datos ? personasDe(datos.movimientos) : []), [datos])
   const porRevisar = datos ? datos.movimientos.filter((m) => m.revisar && !m.anulado).length : 0
@@ -103,7 +92,7 @@ export function Panel() {
     pendientes: caja.pendientes.length,
     sincronizando: caja.sincronizando,
     actualizado,
-    enviar: () => void caja.enviarPendientes().then(recargar),
+    enviar: () => void caja.enviarPendientes(),
   }
 
   const limpiar = () => setFiltros((f) => ({ ...filtrosIniciales(hoy), periodo: f.periodo, desde: f.desde, hasta: f.hasta }))
@@ -133,31 +122,34 @@ export function Panel() {
           <div className="mb-6 space-y-3">
             {!caja.enLinea && (
               <Aviso tono="info">
-                Sin internet: ves los datos de las {actualizado ? horaCorta(actualizado) : 'última vez'}.{sesion ? ' Puedes seguir registrando; se enviará al volver la conexión.' : ''}
+                Sin internet: ves los datos {actualizado ? deLaHora(actualizado) : 'de la última vez que hubo conexión'}.{sesion ? ' Puedes seguir registrando; se enviará al volver la conexión.' : ''}
               </Aviso>
             )}
             {panel.isError && caja.enLinea && <Aviso tono="error">No se pudieron actualizar los datos. {explicarErrorServidor(panel.error.message)}</Aviso>}
           </div>
         )}
-        <Suspense
-          fallback={
-            <p className="py-24 text-center text-ink-2" role="status">
-              Cargando la caja…
-            </p>
-          }
-        >
-          <Contenido
-            panel={datos}
-            filtros={filtros}
-            hoy={hoy}
-            colores={colores}
-            netoPendiente={netoPendiente(caja.envios)}
-            pendientes={caja.pendientes.length}
-            puedeAnular={Boolean(sesion)}
-            alVerTodo={() => setFiltros({ ...filtrosIniciales(hoy), periodo: 'todo' })}
-            alAnulado={recargar}
-          />
-        </Suspense>
+        <ErrorBoundary mensaje="No se pudo mostrar el panel. Revisa el internet e intenta de nuevo." alReintentar={() => setIntentoContenido((n) => n + 1)}>
+          <Suspense
+            fallback={
+              <p className="py-24 text-center text-ink-2" role="status">
+                Cargando la caja…
+              </p>
+            }
+          >
+            <Contenido
+              panel={datos}
+              filtros={filtros}
+              hoy={hoy}
+              colores={colores}
+              netoPendiente={netoPendiente(caja.envios)}
+              pendientes={caja.pendientes.length}
+              puedeAnular={Boolean(sesion)}
+              alVerTodo={() => setFiltros({ ...filtrosIniciales(hoy), periodo: 'todo' })}
+              alAnulado={recargar}
+              alVerSeccion={setSeccion}
+            />
+          </Suspense>
+        </ErrorBoundary>
       </>
     )
   }

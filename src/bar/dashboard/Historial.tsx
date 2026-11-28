@@ -14,7 +14,21 @@ function coincide(m: Movimiento, texto: string): boolean {
     .some((campo) => String(campo).toLocaleLowerCase('es').includes(t))
 }
 
-const detalleDe = (m: Movimiento) => [m.vendedor && `Vendió ${m.vendedor}`, m.descripcion].filter(Boolean).join('. ')
+/**
+ * La descripción sin repetir la categoría: el cuaderno anotaba "Venta bar" o "Venta bar sábado" como
+ * descripción de una Venta bar. null si no queda nada útil.
+ */
+export function descripcionUtil(m: { descripcion: string | null; categoria: string }): string | null {
+  const d = m.descripcion?.trim()
+  if (!d) return null
+  const despues = d.slice(m.categoria.length)
+  // Solo si la categoría es una palabra completa al inicio ("Entregado a Juan" no empieza con "Entrega").
+  if (!d.toLocaleLowerCase('es').startsWith(m.categoria.toLocaleLowerCase('es')) || !/^(?:$|[\s,.:;–-])/.test(despues)) return d
+  const resto = despues.replace(/^[\s,.:;–-]+/, '')
+  return resto ? resto.charAt(0).toLocaleUpperCase('es') + resto.slice(1) : null
+}
+
+const detalleDe = (m: Movimiento) => [m.vendedor && `Vendió ${m.vendedor}`, descripcionUtil(m)].filter(Boolean).join('. ')
 
 function Monto({ m }: { m: Movimiento }) {
   const salida = m.tipo !== 'ingreso'
@@ -49,9 +63,26 @@ function Notas({ m }: { m: Movimiento }) {
 }
 
 /** Movimientos (ya filtrados por los filtros del panel), con búsqueda. Lista en el celular, tabla en pantallas grandes. */
-export function Historial({ movimientos, puedeAnular, alAnular }: { movimientos: Movimiento[]; puedeAnular: boolean; alAnular: (m: Movimiento) => void }) {
+export function Historial({
+  movimientos,
+  reiniciarAl,
+  puedeAnular,
+  alAnular,
+}: {
+  movimientos: Movimiento[]
+  /** Cuando este valor cambia (p. ej. los filtros del panel) la lista vuelve a mostrar solo la primera página. */
+  reiniciarAl?: unknown
+  puedeAnular: boolean
+  alAnular: (m: Movimiento) => void
+}) {
   const [texto, setTexto] = useState('')
   const [limite, setLimite] = useState(POR_PAGINA)
+  // Al buscar o filtrar, "Mostrar más" empieza de nuevo (antes quedaba con la página enorme del filtro anterior).
+  const [marca, setMarca] = useState({ texto, reiniciarAl })
+  if (marca.texto !== texto || marca.reiniciarAl !== reiniciarAl) {
+    setMarca({ texto, reiniciarAl })
+    setLimite(POR_PAGINA)
+  }
 
   const filtrados = useMemo(
     () => movimientos.filter((m) => coincide(m, texto.trim())).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id),

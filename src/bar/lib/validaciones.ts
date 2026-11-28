@@ -1,5 +1,5 @@
 import { MONTO_MAXIMO } from './config'
-import { dinero } from './formato'
+import { dinero, fechaValida } from './formato'
 
 export type ResultadoMonto = { ok: true; valor: number } | { ok: false; error: string }
 
@@ -41,9 +41,10 @@ export function leerMonto(
   return { ok: true, valor }
 }
 
-/** Fecha obligatoria y nunca futura (hoy = fecha del bar, YYYY-MM-DD). */
+/** Fecha obligatoria, real (no 2026-02-31), no anterior al piso y nunca futura (hoy = fecha del bar, YYYY-MM-DD). */
 export function validarFecha(fecha: string, hoy: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'Elige la fecha.'
+  if (!fechaValida(fecha)) return 'Esa fecha no existe o es demasiado antigua. Elígela de nuevo.'
   if (fecha > hoy) return 'La fecha no puede ser futura.'
   return null
 }

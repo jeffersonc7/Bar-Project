@@ -1,4 +1,4 @@
-import { ZONA_HORARIA } from './config'
+import { ANIO_MINIMO, ZONA_HORARIA } from './config'
 
 const numero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -9,21 +9,24 @@ export function redondear(valor: number): number {
   return r === 0 ? 0 : r
 }
 
+/** true si el valor se muestra como $0.00 (así -0.004 no sale como "−$0.00"). */
+const seVeCero = (valor: number) => numero.format(Math.abs(valor)) === '0.00'
+
 /** $1,234.50 (con signo menos tipográfico si es negativo). */
 export function dinero(valor: number): string {
-  const signo = valor < 0 ? '−' : ''
+  const signo = valor < 0 && !seVeCero(valor) ? '−' : ''
   return `${signo}$${numero.format(Math.abs(valor))}`
 }
 
 /** Igual que dinero() pero con + explícito para resultados positivos. */
 export function dineroConSigno(valor: number): string {
-  return valor > 0 ? `+${dinero(valor)}` : dinero(valor)
+  return valor > 0 && !seVeCero(valor) ? `+${dinero(valor)}` : dinero(valor)
 }
 
 /** Etiquetas de eje: $0, $250, $1.2K. */
 export function dineroEje(valor: number): string {
   const abs = Math.abs(valor)
-  const signo = valor < 0 ? '−' : ''
+  const signo = valor < 0 && Math.round(abs) > 0 ? '−' : ''
   if (abs >= 1000) return `${signo}$${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace(/\.0$/, '')}K`
   return `${signo}$${Math.round(abs)}`
 }
@@ -36,6 +39,18 @@ export function hoyEnBar(ahora: Date = new Date()): string {
     month: '2-digit',
     day: '2-digit',
   }).format(ahora)
+}
+
+/** Fecha YYYY-MM-DD que existe en el calendario (no 2026-02-31) y no es anterior a ANIO_MINIMO. */
+export function fechaValida(iso: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return false
+  const anio = Number(m[1])
+  const mes = Number(m[2])
+  const dia = Number(m[3])
+  if (anio < ANIO_MINIMO) return false
+  const d = new Date(Date.UTC(anio, mes - 1, dia))
+  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia
 }
 
 function aFecha(iso: string): Date {
@@ -75,7 +90,15 @@ export function mesLargo(mes: string): string {
   return fmtMesAnio.format(aFecha(`${mes}-01`))
 }
 
+const fmtHora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA_HORARIA })
+
 /** Hora local corta, para "Actualizado 14:05". */
 export function horaCorta(fecha: Date): string {
-  return new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', timeZone: ZONA_HORARIA }).format(fecha)
+  return fmtHora.format(fecha)
+}
+
+/** "de las 14:05" (y "de la 01:05": la 1 va en singular). */
+export function deLaHora(fecha: Date): string {
+  const hora = horaCorta(fecha)
+  return `${hora.startsWith('01:') ? 'de la' : 'de las'} ${hora}`
 }

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ErrorBoundary } from './ErrorBoundary'
 import { configurado } from './lib/supabase'
 import { Panel } from './panel/Panel'
 
@@ -22,8 +23,10 @@ function FaltaConfiguracion() {
 export default function App() {
   if (!configurado) return <FaltaConfiguracion />
   return (
-    <QueryClientProvider client={clienteConsultas}>
-      <Panel />
-    </QueryClientProvider>
+    <ErrorBoundary pantallaCompleta mensaje="Algo salió mal al mostrar la caja. Lo que registraste en este equipo sigue guardado.">
+      <QueryClientProvider client={clienteConsultas}>
+        <Panel />
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }

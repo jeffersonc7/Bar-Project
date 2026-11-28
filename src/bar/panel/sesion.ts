@@ -5,17 +5,27 @@ import type { Sesion } from '../registrar/tipos'
 
 export type { Sesion }
 
-function leerTemporal(): Sesion | null {
+/** Lo guardado puede estar viejo o dañado: solo vale con nombre y clave en texto. */
+export function esSesion(x: unknown): x is Sesion {
+  if (!x || typeof x !== 'object') return false
+  const s = x as Record<string, unknown>
+  return typeof s.nombre === 'string' && s.nombre.trim() !== '' && typeof s.clave === 'string' && s.clave !== ''
+}
+
+function leerTemporal(): unknown {
   try {
     const texto = sessionStorage.getItem(LLAVES.sesion)
-    return texto ? (JSON.parse(texto) as Sesion) : null
+    return texto ? JSON.parse(texto) : null
   } catch {
     return null
   }
 }
 
 export function leerSesion(): Sesion | null {
-  return leerGuardado<Sesion>(LLAVES.sesion) ?? leerTemporal()
+  const guardada = leerGuardado<unknown>(LLAVES.sesion)
+  if (esSesion(guardada)) return guardada
+  const temporal = leerTemporal()
+  return esSesion(temporal) ? temporal : null
 }
 
 export function guardarSesion(sesion: Sesion, recordar: boolean): void {

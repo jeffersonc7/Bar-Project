@@ -57,6 +57,19 @@ export function escalaLimpia(maximo: number, intervalos = 4): { tope: number; ma
   return { tope, marcas }
 }
 
+/** Como escalaLimpia, pero si hay saldos negativos el eje baja hasta incluir el mínimo (antes se recortaban). */
+export function escalaConMinimo(minimo: number, maximo: number, intervalos = 4): { inicio: number; tope: number; marcas: number[] } {
+  if (!(minimo < 0)) return { inicio: 0, ...escalaLimpia(maximo, intervalos) }
+  const alto = Math.max(maximo, 0)
+  const bruto = (alto - minimo) / intervalos
+  const potencia = 10 ** Math.floor(Math.log10(bruto))
+  const paso = [1, 2, 2.5, 5, 10].map((f) => f * potencia).find((p) => p >= bruto) ?? 10 * potencia
+  const inicio = Math.floor(minimo / paso + 1e-9) * paso
+  const tope = Math.ceil(alto / paso - 1e-9) * paso
+  const marcas = Array.from({ length: Math.round((tope - inicio) / paso) + 1 }, (_, i) => Math.round((inicio + i * paso) * 100) / 100)
+  return { inicio, tope, marcas }
+}
+
 export function Leyenda({ elementos }: { elementos: { texto: string; color: string }[] }) {
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-2">
@@ -137,7 +150,7 @@ export function MarcoGrafico({
 
 export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[]; fondo: number | null; colores: ColoresGrafico }) {
   const datos = puntos.map((p) => ({ t: Date.parse(`${p.fecha}T00:00:00Z`), saldo: p.saldo }))
-  const escala = escalaLimpia(Math.max(fondo ?? 0, ...puntos.map((p) => p.saldo)))
+  const escala = escalaConMinimo(Math.min(0, ...puntos.map((p) => p.saldo)), Math.max(fondo ?? 0, ...puntos.map((p) => p.saldo)))
   return (
     <ResponsiveContainer width="100%" height={240}>
       <AreaChart data={datos} margin={{ top: 16, right: 12, bottom: 0, left: 0 }}>
@@ -154,7 +167,7 @@ export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[];
           minTickGap={32}
         />
         <YAxis
-          domain={[0, escala.tope]}
+          domain={[escala.inicio, escala.tope]}
           ticks={escala.marcas}
           tickFormatter={dineroEje}
           tick={ejeTexto(colores)}

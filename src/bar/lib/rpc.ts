@@ -84,7 +84,7 @@ export function explicarErrorServidor(mensaje: string): string {
   if (/schema cache|PGRST002/i.test(mensaje)) {
     return 'El servidor de datos no está activo: en Supabase falta activar la Data API (ver docs/puesta-en-marcha.md, paso 1).'
   }
-  if (/failed to fetch|network|load failed/i.test(mensaje)) {
+  if (/failed to fetch|network|load failed|tiempo de espera|abort/i.test(mensaje)) {
     return 'No se pudo conectar con el servidor. Revisa el internet e intenta de nuevo.'
   }
   return `El servidor respondió con un error: ${mensaje}`
@@ -124,18 +124,40 @@ export interface Panel {
   cierres: Cierre[]
 }
 
+/** ¿Tiene el panel la forma que usa la pantalla? (la copia guardada en el equipo puede venir de otra versión). */
+export function esPanel(x: unknown): x is Panel {
+  if (!x || typeof x !== 'object') return false
+  const p = x as Record<string, unknown>
+  const caja = p.caja as Record<string, unknown> | null | undefined
+  return (
+    p.ok === true &&
+    typeof p.hoy === 'string' &&
+    Boolean(caja) &&
+    typeof caja === 'object' &&
+    Number.isFinite(caja?.efectivo_en_caja) &&
+    Number.isFinite(caja?.fondo_caja) &&
+    Array.isArray(p.categorias) &&
+    Array.isArray(p.movimientos) &&
+    Array.isArray(p.cierres)
+  )
+}
+
 /** Todo lo que necesita el dashboard. Público (sin clave): decisión del usuario, ver panel_publico. */
 export async function obtenerPanel(): Promise<Panel> {
   const { data, error } = await supabase.rpc('panel_publico')
   if (error) throw new ErrorDeConexion(error.message)
-  const r = data as unknown as Panel
-  return {
+  const r = data as unknown as Panel | null
+  if (!r || typeof r !== 'object' || r.ok !== true || !r.caja || typeof r.caja !== 'object') {
+    throw new ErrorDeConexion('El servidor respondió con datos inesperados.')
+  }
+  const panel: Panel = {
     ...r,
     caja: {
       efectivo_en_caja: Number(r.caja.efectivo_en_caja),
       fondo_caja: Number(r.caja.fondo_caja),
       para_transferir: Number(r.caja.para_transferir),
     },
+    categorias: r.categorias ?? [],
     movimientos: (r.movimientos ?? []).map((m) => ({ ...m, monto: Number(m.monto) })),
     cierres: (r.cierres ?? []).map((c) => ({
       ...c,
@@ -144,6 +166,8 @@ export async function obtenerPanel(): Promise<Panel> {
       diferencia: Number(c.diferencia ?? Number(c.contado) - Number(c.esperado)),
     })),
   }
+  if (!esPanel(panel)) throw new ErrorDeConexion('El servidor respondió con datos inesperados.')
+  return panel
 }
 
 export async function obtenerCategorias(): Promise<Categoria[]> {

@@ -1,5 +1,5 @@
 // Filtros de la barra lateral. Funciones puras: se prueban en tests/.
-import { fechaConAnio } from '../lib/formato'
+import { fechaConAnio, fechaValida } from '../lib/formato'
 import type { TipoCategoria } from '../lib/rpc'
 import { rangoDe, sumarDias, type Movimiento, type Periodo, type Rango } from '../dashboard/calculos'
 
@@ -36,8 +36,9 @@ export function filtrosIniciales(hoy: string): Filtros {
 
 export function rangoDeFiltros(f: Filtros, hoy: string): Rango {
   if (f.periodo !== 'personalizado') return rangoDe(f.periodo, hoy)
-  const hasta = f.hasta && f.hasta <= hoy ? f.hasta : hoy
-  const desde = f.desde && f.desde <= hasta ? f.desde : null
+  // Una fecha a medio teclear (año 0002, día inexistente) no cuenta: "Hasta" vuelve a hoy y "Desde" a "todo".
+  const hasta = fechaValida(f.hasta) && f.hasta <= hoy ? f.hasta : hoy
+  const desde = fechaValida(f.desde) && f.desde <= hasta ? f.desde : null
   return { desde, hasta }
 }
 
@@ -47,6 +48,16 @@ export function rangoAnterior(r: Rango): Rango | null {
   const dias = Math.round((Date.parse(`${r.hasta}T00:00:00Z`) - Date.parse(`${r.desde}T00:00:00Z`)) / 864e5) + 1
   const hasta = sumarDias(r.desde, -1)
   return { desde: sumarDias(hasta, -(dias - 1)), hasta }
+}
+
+/** Marca o desmarca un tipo. Al quitar un tipo se quitan también las categorías elegidas de ese tipo. */
+export function alternarTipo(f: Filtros, tipo: TipoCategoria, categorias: { id: number; tipo: TipoCategoria }[]): Filtros {
+  const activo = f.tipos.includes(tipo)
+  const tipos = activo ? f.tipos.filter((t) => t !== tipo) : [...f.tipos, tipo]
+  if (!tipos.length) return { ...f, tipos: [...TODOS_LOS_TIPOS] }
+  if (!activo) return { ...f, tipos }
+  const deEseTipo = new Set(categorias.filter((c) => c.tipo === tipo).map((c) => c.id))
+  return { ...f, tipos, categorias: f.categorias.filter((id) => !deEseTipo.has(id)) }
 }
 
 const enRango = (fecha: string, r: Rango) => (r.desde === null || fecha >= r.desde) && fecha <= r.hasta

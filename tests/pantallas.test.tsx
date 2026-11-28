@@ -2,6 +2,7 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import Contenido from '../src/bar/dashboard/Contenido'
+import { descripcionUtil } from '../src/bar/dashboard/Historial'
 import { coloresGrafico } from '../src/bar/dashboard/colores'
 import type { Movimiento } from '../src/bar/dashboard/calculos'
 import type { Panel } from '../src/bar/lib/rpc'
@@ -129,6 +130,19 @@ describe('dashboard', () => {
     const html = renderToString(<Contenido {...props} netoPendiente={12.5} pendientes={1} />)
     expect(html).toContain('$212.50')
     expect(html).toContain('Incluye <!-- -->1 registro<!-- --> por enviar.')
+  })
+
+  it('la descripción no repite la categoría, sin cortar palabras', () => {
+    const d = (categoria: string, descripcion: string | null) => descripcionUtil({ categoria, descripcion })
+    expect(d('Venta bar', 'Venta bar')).toBeNull()
+    expect(d('Venta bar', 'venta bar sábado')).toBe('Sábado')
+    expect(d('Entrega', 'Entrega Sra. Narcisa')).toBe('Sra. Narcisa')
+    expect(d('Entrega', 'Entrega: colas')).toBe('Colas')
+    expect(d('Entrega', 'Entregado a Juan')).toBe('Entregado a Juan')
+    expect(d('Venta bar', 'Venta barata')).toBe('Venta barata')
+    expect(d('Otro gasto', 'Pilas')).toBe('Pilas')
+    expect(d('Otro gasto', '  ')).toBeNull()
+    expect(d('Otro gasto', null)).toBeNull()
   })
 
   it('sin sesión se ven los datos pero no se puede anular', () => {

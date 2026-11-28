@@ -59,7 +59,8 @@ export interface Rango {
 export function sumarMeses(mes: string, n: number): string {
   const [anio, m] = mes.split('-').map(Number)
   const total = anio * 12 + (m - 1) + n
-  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
+  // Año a 4 dígitos: con "2-05" la comparación de textos de mesesEntre dejaba de ser fiable.
+  return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`
 }
 
 export function sumarDias(fecha: string, n: number): string {
@@ -87,16 +88,22 @@ export function rangoDe(periodo: Periodo, hoy: string): Rango {
   return { desde: `${sumarMeses(hoy.slice(0, 7), -(meses - 1))}-01`, hasta: hoy }
 }
 
-export function enRango(m: { fecha: string }, r: Rango): boolean {
-  return (r.desde === null || m.fecha >= r.desde) && m.fecha <= r.hasta
-}
-
 export function primeraFecha(movs: { fecha: string }[]): string | null {
   return movs.reduce<string | null>((min, m) => (min === null || m.fecha < min ? m.fecha : min), null)
 }
 
 export function ultimaFecha(movs: { fecha: string }[]): string | null {
   return movs.reduce<string | null>((max, m) => (max === null || m.fecha > max ? m.fecha : max), null)
+}
+
+/**
+ * Recorta el inicio del rango a la primera fecha con movimientos: un "Desde" anterior (p. ej. 2000-01-01)
+ * no debe generar miles de semanas o meses vacíos en los gráficos. Sin movimientos no se toca.
+ */
+export function recortarDesde(r: Rango, movs: { fecha: string }[]): Rango {
+  const primera = primeraFecha(movs)
+  if (r.desde === null || primera === null || r.desde >= primera) return r
+  return { desde: primera <= r.hasta ? primera : r.desde, hasta: r.hasta }
 }
 
 /** Meses a mostrar en los gráficos mensuales (incluye meses sin movimiento). */

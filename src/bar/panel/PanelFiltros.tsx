@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { CategoriaBasica } from '../dashboard/calculos'
 import { colorDeCategoria, type ColoresGrafico } from '../dashboard/colores'
 import type { TipoCategoria } from '../lib/rpc'
 import { claseEntrada } from '../ui'
-import { TODOS_LOS_TIPOS, type Filtros, type PeriodoFiltro } from './filtros'
+import { FECHA_MINIMA } from '../lib/config'
+import { alternarTipo, type Filtros, type PeriodoFiltro } from './filtros'
 
 export const PERIODOS: { valor: PeriodoFiltro; texto: string }[] = [
   { valor: '3m', texto: '3 meses' },
@@ -23,6 +24,9 @@ const alternar = <T,>(lista: T[], valor: T) => (lista.includes(valor) ? lista.fi
 
 /** Chips de periodo (fila superior en el celular y primer grupo de los filtros). */
 export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtros: Filtros; alCambiar: (f: Filtros) => void; conFechas?: boolean }) {
+  // Un nombre por instancia: los filtros se dibujan dos veces (barra lateral oculta y hoja del celular)
+  // y con el mismo name el grupo oculto le quitaba la marca al visible.
+  const nombre = useId()
   return (
     <div role="radiogroup" aria-label="Periodo" className={`flex gap-1.5 ${conFechas ? 'flex-wrap' : 'shrink-0'}`}>
       {PERIODOS.filter((p) => conFechas || p.valor !== 'personalizado').map((p) => {
@@ -34,7 +38,7 @@ export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtro
               elegido ? 'bg-accion font-medium text-on-accion' : 'bg-suave text-ink hover:bg-emerald-50'
             }`}
           >
-            <input type="radio" name={`periodo-${conFechas ? 'completo' : 'corto'}`} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
+            <input type="radio" name={nombre} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
             {p.texto}
           </label>
         )
@@ -103,11 +107,11 @@ export function PanelFiltros({
           <div className="grid grid-cols-2 gap-2 pt-1">
             <label className="text-xs text-ink-2">
               Desde
-              <input type="date" max={hoy} value={filtros.desde} onChange={(e) => cambiar({ desde: e.target.value })} className={`${claseEntrada} mt-1 !py-2 text-sm`} />
+              <input type="date" min={FECHA_MINIMA} max={filtros.hasta && filtros.hasta < hoy ? filtros.hasta : hoy} value={filtros.desde} onChange={(e) => cambiar({ desde: e.target.value })} className={`${claseEntrada} mt-1 !py-2 text-sm`} />
             </label>
             <label className="text-xs text-ink-2">
               Hasta
-              <input type="date" max={hoy} value={filtros.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} className={`${claseEntrada} mt-1 !py-2 text-sm`} />
+              <input type="date" min={filtros.desde || FECHA_MINIMA} max={hoy} value={filtros.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} className={`${claseEntrada} mt-1 !py-2 text-sm`} />
             </label>
           </div>
         )}
@@ -119,10 +123,7 @@ export function PanelFiltros({
             <input
               type="checkbox"
               checked={filtros.tipos.includes(t.valor)}
-              onChange={() => {
-                const tipos = alternar(filtros.tipos, t.valor)
-                cambiar({ tipos: tipos.length ? tipos : [...TODOS_LOS_TIPOS] })
-              }}
+              onChange={() => alCambiar(alternarTipo(filtros, t.valor, categorias))}
               className="size-4 accent-emerald-700"
             />
             <span className="size-2.5 rounded-full" style={{ background: t.color(colores) }} aria-hidden="true" />
