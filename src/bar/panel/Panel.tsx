@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { rangoDe } from '../dashboard/calculos'
-import { coloresGrafico } from '../dashboard/colores'
+import { coloresDesdeCss } from '../dashboard/colores'
 import { horaCorta, hoyEnBar } from '../lib/formato'
 import { useMenosMovimiento } from '../lib/hooks'
 import { explicarErrorServidor } from '../lib/rpc'
+import { useEstilo } from '../lib/estilo'
 import { useTema } from '../lib/tema'
 import { netoPendiente } from '../registrar/caja'
 import { useCaja } from '../registrar/useCaja'
@@ -15,6 +16,7 @@ import { cuantosFiltros, filtrosIniciales, personasDe, type Filtros } from './fi
 import { Dock, NavSecciones, type SeccionNav } from './Navegacion'
 import { ChipsPeriodo, PanelFiltros } from './PanelFiltros'
 import { RegistroPanel } from './RegistroPanel'
+import { BarraPropuestas, SelectorEstilos } from './SelectorEstilos'
 import { borrarSesion, guardarSesion, leerSesion, type Sesion } from './sesion'
 import { usePanel } from './usePanel'
 
@@ -35,7 +37,9 @@ export function Panel() {
   const hoy = hoyEnBar()
   const menosMovimiento = useMenosMovimiento()
   const [tema, alternarTema] = useTema()
-  const colores = useMemo(() => coloresGrafico(tema === 'oscuro'), [tema])
+  const [estilo] = useEstilo()
+  // Los colores de los gráficos salen de los tokens del estilo y modo actuales.
+  const colores = useMemo(() => coloresDesdeCss(tema === 'oscuro'), [tema, estilo])
 
   const [sesion, setSesion] = useState<Sesion | null>(leerSesion)
   const [filtros, setFiltros] = useState<Filtros>(() => filtrosIniciales(hoy))
@@ -43,6 +47,7 @@ export function Panel() {
   const [verAcceso, setVerAcceso] = useState(false)
   const [registrando, setRegistrando] = useState(false)
   const [seccion, setSeccion] = useState('resumen')
+  const [verEstilos, setVerEstilos] = useState(false)
 
   const panel = usePanel()
   const caja = useCaja(sesion)
@@ -160,7 +165,7 @@ export function Panel() {
         alCambiarTema={alternarTema}
       />
 
-      <div className="mx-auto max-w-[1320px] px-4 pb-32 sm:px-6 lg:pr-10 lg:pb-16 lg:pl-28">
+      <div className="mx-auto max-w-[1320px] px-4 pb-48 sm:px-6 lg:pr-10 lg:pb-24 lg:pl-28">
         <Encabezado sesion={sesion} estado={estado} filtros={filtros} alCambiarFiltros={setFiltros} />
         <NavSecciones secciones={SECCIONES} seccion={seccion} alIrA={irA} menosMovimiento={menosMovimiento} />
 
@@ -190,6 +195,9 @@ export function Panel() {
       >
         <PanelFiltros filtros={filtros} alCambiar={setFiltros} categorias={datos?.categorias ?? []} personas={personas} porRevisar={porRevisar} colores={colores} hoy={hoy} />
       </Dialogo>
+
+      <BarraPropuestas alAbrir={() => setVerEstilos(true)} />
+      <SelectorEstilos abierto={verEstilos} alCerrar={() => setVerEstilos(false)} />
 
       {verAcceso && <PantallaAcceso acceso={acceso} alCerrar={() => setVerAcceso(false)} />}
       {sesion && <RegistroPanel abierto={registrando} alCerrar={() => setRegistrando(false)} sesion={sesion} caja={caja} alGuardado={recargar} />}

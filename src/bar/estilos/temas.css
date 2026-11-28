@@ -1,0 +1,420 @@
+/*
+ * Tokens de los 6 estilos además de Lima (que está en estilos.css). Cada estilo tiene su modo oscuro
+ * (:not([data-tema="claro"])) y su modo claro ([data-tema="claro"]); lo que un estilo no redefine se
+ * hereda de Lima. Fondos con degradados o la foto ya difuminada: nada de blur en vivo sobre el fondo.
+ */
+
+/* ===================== Bosque (Silvae) ===================== */
+:root[data-estilo="bosque"]:not([data-tema="claro"]) {
+  --fuente-texto: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --fuente-titulo: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --radio: 24px;
+  --fondo: #0d140f;
+  --capa-fondo: radial-gradient(60% 45% at 18% 8%, rgba(96, 138, 80, 0.55), transparent 70%),
+    radial-gradient(50% 40% at 88% 30%, rgba(46, 96, 62, 0.6), transparent 70%),
+    radial-gradient(70% 55% at 45% 100%, rgba(132, 160, 96, 0.3), transparent 70%), linear-gradient(160deg, #1a271d, #0b120d);
+  --velo: linear-gradient(180deg, rgba(8, 14, 10, 0.3), rgba(8, 14, 10, 0.62));
+  --sheet: rgba(24, 40, 28, 0.55);
+  --sheet-solido: #142019;
+  --suave: rgba(200, 240, 170, 0.07);
+  --suave-2: rgba(200, 240, 170, 0.14);
+  --grid: rgba(190, 235, 170, 0.08);
+  --line: rgba(190, 235, 170, 0.15);
+  --ink: #eef5ea;
+  --ink-2: rgba(238, 245, 234, 0.76);
+  --muted: rgba(238, 245, 234, 0.58);
+  --acento: #c6f36e;
+  --acento-texto: #c6f36e;
+  --acento-suave: rgba(198, 243, 110, 0.15);
+  --on-acento: #0e160b;
+  --ingreso: #9ee6c3;
+  --ingreso-suave: rgba(158, 230, 195, 0.15);
+  --salida: #f6b48f;
+  --salida-suave: rgba(246, 180, 143, 0.15);
+  --ok: #9be58a;
+  --foco: #c6f36e;
+  --cristal: blur(18px) saturate(1.3);
+  --heroe-brillo: radial-gradient(circle at 92% 0%, rgba(198, 243, 110, 0.24), transparent 55%);
+  --graf-ingreso: #9ee6c3;
+  --graf-gasto: #f6b48f;
+  --graf-destacado: #c6f36e;
+  --graf-riel: rgba(198, 243, 110, 0.07);
+  --graf-grid: rgba(190, 235, 170, 0.08);
+  --graf-texto: rgba(238, 245, 234, 0.62);
+  --graf-superficie: #1c2a20;
+}
+:root[data-estilo="bosque"][data-tema="claro"] {
+  --fuente-texto: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --fuente-titulo: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --radio: 24px;
+  --fondo: #e6eee1;
+  --capa-fondo: radial-gradient(55% 45% at 15% 6%, rgba(160, 205, 140, 0.6), transparent 70%),
+    radial-gradient(50% 40% at 88% 22%, rgba(120, 172, 120, 0.38), transparent 70%), linear-gradient(160deg, #eef4ea, #dde8d7);
+  --velo: linear-gradient(180deg, rgba(242, 247, 238, 0.25), rgba(236, 243, 232, 0.55));
+  --sheet: rgba(255, 255, 255, 0.62);
+  --sheet-solido: #f6faf3;
+  --line: rgba(30, 60, 30, 0.12);
+  --ink: #13201a;
+  --ink-2: #3a4f41;
+  --muted: #566a5c;
+  --acento: #b5e651;
+  --acento-texto: #3e6a00;
+  --acento-suave: rgba(110, 170, 20, 0.16);
+  --ingreso: #1f7a5a;
+  --ingreso-suave: rgba(31, 122, 90, 0.12);
+  --salida: #b4532b;
+  --salida-suave: rgba(180, 83, 43, 0.12);
+  --heroe-brillo: radial-gradient(circle at 92% 0%, rgba(140, 200, 60, 0.28), transparent 55%);
+  --graf-ingreso: #2e8a63;
+  --graf-gasto: #d0603a;
+  --graf-destacado: #5f9a00;
+  --graf-riel: rgba(30, 60, 30, 0.06);
+  --graf-superficie: #f6faf3;
+}
+
+/* ===================== Casa (My House) ===================== */
+:root[data-estilo="casa"]:not([data-tema="claro"]) {
+  --fuente-texto: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --fuente-titulo: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 28px;
+  --fondo: #111113;
+  --capa-fondo: radial-gradient(60% 50% at 20% 0%, rgba(255, 214, 170, 0.2), transparent 70%),
+    radial-gradient(50% 45% at 92% 18%, rgba(130, 200, 170, 0.16), transparent 70%), linear-gradient(180deg, #1b1b1e, #0f0f11);
+  --velo: rgba(0, 0, 0, 0.12);
+  --sheet: rgba(255, 255, 255, 0.07);
+  --sheet-solido: #1d1d21;
+  --line: rgba(255, 255, 255, 0.1);
+  --ink: #f5f4f1;
+  --ink-2: rgba(245, 244, 241, 0.75);
+  --muted: rgba(245, 244, 241, 0.57);
+  --acento: #8fdc8f;
+  --acento-texto: #a6e8a6;
+  --acento-suave: rgba(143, 220, 143, 0.15);
+  --on-acento: #0f1a0f;
+  --ingreso: #9ccfff;
+  --salida: #f4a493;
+  --foco: #a6e8a6;
+  --heroe-fondo: #efe3cf;
+  --heroe-brillo: none;
+  --heroe-texto: #1b1a17;
+  --heroe-texto-2: rgba(27, 26, 23, 0.72);
+  --heroe-chip-fondo: #1b1a17;
+  --heroe-chip-texto: #efe3cf;
+  --pastel-1: #efe3cf;
+  --pastel-2: #a9dfa9;
+  --pastel-3: #f3a495;
+  --pastel-4: #cfc8f4;
+  --graf-ingreso: #9ccfff;
+  --graf-gasto: #f4a493;
+  --graf-destacado: #8fdc8f;
+  --graf-superficie: #222226;
+}
+:root[data-estilo="casa"][data-tema="claro"] {
+  --fuente-texto: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --fuente-titulo: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 28px;
+  --fondo: #f1eee9;
+  --capa-fondo: radial-gradient(60% 50% at 15% 0%, rgba(255, 205, 160, 0.45), transparent 70%),
+    radial-gradient(50% 45% at 92% 14%, rgba(150, 210, 180, 0.35), transparent 70%), linear-gradient(180deg, #f6f3ee, #ebe6de);
+  --velo: rgba(255, 255, 255, 0.1);
+  --sheet: rgba(255, 255, 255, 0.72);
+  --sheet-solido: #fbfaf7;
+  --line: rgba(40, 30, 20, 0.1);
+  --ink: #1b1a17;
+  --ink-2: #4a463f;
+  --muted: #6b665d;
+  --acento: #74c474;
+  --acento-texto: #2f6b2f;
+  --acento-suave: rgba(116, 196, 116, 0.18);
+  --on-acento: #0f1a0f;
+  --ingreso: #2c6db0;
+  --salida: #b8472f;
+  --heroe-fondo: #efe3cf;
+  --heroe-brillo: none;
+  --heroe-texto: #1b1a17;
+  --heroe-texto-2: rgba(27, 26, 23, 0.72);
+  --heroe-chip-fondo: #1b1a17;
+  --heroe-chip-texto: #efe3cf;
+  --pastel-1: #efe3cf;
+  --pastel-2: #b7e4b7;
+  --pastel-3: #f5b3a6;
+  --pastel-4: #d9d3f8;
+  --graf-ingreso: #3a7cc0;
+  --graf-gasto: #d4553f;
+  --graf-destacado: #4f9a4f;
+  --graf-superficie: #fbfaf7;
+}
+
+/* ===================== Sala (Leads CRM) ===================== */
+:root[data-estilo="sala"]:not([data-tema="claro"]) {
+  --fuente-texto: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fuente-titulo: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 20px;
+  --fondo: #16181c;
+  --velo: linear-gradient(180deg, rgba(22, 24, 28, 0.6), rgba(22, 24, 28, 0.84));
+  --sheet: rgba(255, 255, 255, 0.09);
+  --sheet-solido: #1e2126;
+  --line: rgba(255, 255, 255, 0.14);
+  --ink: #f4f6fa;
+  --ink-2: rgba(244, 246, 250, 0.76);
+  --muted: rgba(244, 246, 250, 0.58);
+  --acento: #4d8dff;
+  --acento-texto: #8db5ff;
+  --acento-suave: rgba(77, 141, 255, 0.18);
+  --on-acento: #ffffff;
+  --ingreso: #8db5ff;
+  --ingreso-suave: rgba(141, 181, 255, 0.15);
+  --salida: #ff9f8a;
+  --ok: #6bd6a0;
+  --alerta: #ffcf70;
+  --foco: #8db5ff;
+  --heroe-brillo: radial-gradient(circle at 100% 0%, rgba(77, 141, 255, 0.22), transparent 60%);
+  --heroe-chip-fondo: #4d8dff;
+  --heroe-chip-texto: #ffffff;
+  --graf-ingreso: #6fa2ff;
+  --graf-gasto: #ff9f8a;
+  --graf-destacado: #a78bfa;
+  --graf-superficie: #262a30;
+}
+:root[data-estilo="sala"][data-tema="claro"] {
+  --fuente-texto: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fuente-titulo: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 20px;
+  --fondo: #eceef2;
+  --velo: linear-gradient(180deg, rgba(244, 245, 247, 0.78), rgba(236, 238, 242, 0.9));
+  --sheet: rgba(255, 255, 255, 0.62);
+  --sheet-solido: #f8f9fb;
+  --line: rgba(20, 30, 50, 0.12);
+  --ink: #141821;
+  --ink-2: #434b5c;
+  --muted: #5f6878;
+  --acento: #2f6fed;
+  --acento-texto: #1f57c7;
+  --acento-suave: rgba(47, 111, 237, 0.12);
+  --on-acento: #ffffff;
+  --ingreso: #1f57c7;
+  --salida: #b9462f;
+  --foco: #1f57c7;
+  --heroe-brillo: radial-gradient(circle at 100% 0%, rgba(47, 111, 237, 0.16), transparent 60%);
+  --heroe-chip-fondo: #2f6fed;
+  --heroe-chip-texto: #ffffff;
+  --graf-ingreso: #2f6fed;
+  --graf-gasto: #e0563f;
+  --graf-destacado: #7c5cf2;
+  --graf-superficie: #f8f9fb;
+}
+
+/* ===================== Ámbar (Glassy V7 CRM) ===================== */
+:root[data-estilo="ambar"]:not([data-tema="claro"]) {
+  --fuente-texto: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fuente-titulo: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --fondo: #1a110a;
+  --velo: linear-gradient(180deg, rgba(40, 22, 10, 0.5), rgba(26, 14, 6, 0.84));
+  --sheet: rgba(255, 235, 215, 0.08);
+  --sheet-solido: #241911;
+  --suave: rgba(255, 225, 200, 0.08);
+  --suave-2: rgba(255, 225, 200, 0.15);
+  --line: rgba(255, 220, 190, 0.15);
+  --ink: #fbf3ec;
+  --ink-2: rgba(251, 243, 236, 0.77);
+  --muted: rgba(251, 243, 236, 0.58);
+  --acento: #ff8a3d;
+  --acento-texto: #ffb27d;
+  --acento-suave: rgba(255, 138, 61, 0.18);
+  --on-acento: #1d0e03;
+  --ingreso: #8fcdfb;
+  --salida: #ff9a72;
+  --foco: #ffb27d;
+  --heroe-fondo: linear-gradient(135deg, #ff9d52 0%, #e3632b 52%, #a5341c 100%);
+  --heroe-brillo: radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.28), transparent 50%);
+  --heroe-texto: #fff8f2;
+  --heroe-texto-2: rgba(255, 248, 242, 0.85);
+  --heroe-chip-fondo: rgba(255, 250, 245, 0.94);
+  --heroe-chip-texto: #5a1f0b;
+  --graf-ingreso: #8fcdfb;
+  --graf-gasto: #ff8a5c;
+  --graf-destacado: #ff8a3d;
+  --graf-riel: rgba(255, 220, 190, 0.07);
+  --graf-superficie: #2a1d14;
+}
+:root[data-estilo="ambar"][data-tema="claro"] {
+  --fuente-texto: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fuente-titulo: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --fondo: #f5ebe0;
+  --velo: linear-gradient(180deg, rgba(252, 243, 232, 0.8), rgba(246, 234, 220, 0.92));
+  --sheet: rgba(255, 250, 244, 0.66);
+  --sheet-solido: #fcf7f1;
+  --line: rgba(80, 40, 10, 0.12);
+  --ink: #24160c;
+  --ink-2: #5b4434;
+  --muted: #7a6352;
+  --acento: #f07a2c;
+  --acento-texto: #a84a0c;
+  --acento-suave: rgba(240, 122, 44, 0.14);
+  --on-acento: #1d0e03;
+  --ingreso: #1d6aa6;
+  --salida: #b0401d;
+  --foco: #a84a0c;
+  --heroe-fondo: linear-gradient(135deg, #ff9d52 0%, #e3632b 52%, #a5341c 100%);
+  --heroe-brillo: radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.28), transparent 50%);
+  --heroe-texto: #fff8f2;
+  --heroe-texto-2: rgba(255, 248, 242, 0.88);
+  --heroe-chip-fondo: rgba(255, 250, 245, 0.95);
+  --heroe-chip-texto: #5a1f0b;
+  --graf-ingreso: #2a78d6;
+  --graf-gasto: #e0663a;
+  --graf-destacado: #e07021;
+  --graf-superficie: #fcf7f1;
+}
+
+/* ===================== Vino (Glassy v43) ===================== */
+:root[data-estilo="vino"]:not([data-tema="claro"]) {
+  --fuente-texto: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --fuente-titulo: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --radio: 24px;
+  --fondo: #0f0f12;
+  --capa-fondo: radial-gradient(55% 40% at 88% 4%, rgba(176, 30, 84, 0.36), transparent 70%),
+    radial-gradient(50% 45% at 8% 92%, rgba(120, 20, 60, 0.28), transparent 70%), linear-gradient(180deg, #18171c, #0d0c10);
+  --velo: transparent;
+  --sheet: rgba(255, 255, 255, 0.06);
+  --sheet-solido: #1a191e;
+  --suave: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.1);
+  --ink: #f6f2f4;
+  --ink-2: rgba(246, 242, 244, 0.76);
+  --muted: rgba(246, 242, 244, 0.57);
+  --acento: #fbf5f8;
+  --acento-texto: #ff8fb0;
+  --acento-suave: rgba(255, 143, 176, 0.14);
+  --on-acento: #2a0d18;
+  --ingreso: #9ad7ff;
+  --salida: #ffb071;
+  --ok: #7de2a8;
+  --alerta: #ffd36b;
+  --foco: #ff8fb0;
+  --heroe-fondo: linear-gradient(140deg, #6e0d37 0%, #ae184f 46%, #e0303c 100%);
+  --heroe-brillo: radial-gradient(circle at 90% 0%, rgba(255, 200, 220, 0.25), transparent 55%);
+  --heroe-texto: #fff5f7;
+  --heroe-texto-2: rgba(255, 245, 247, 0.84);
+  --heroe-chip-fondo: #ffffff;
+  --heroe-chip-texto: #6b0d33;
+  --graf-ingreso: #9ad7ff;
+  --graf-gasto: #ffb071;
+  --graf-destacado: #ff5c8a;
+  --graf-superficie: #1f1e23;
+}
+:root[data-estilo="vino"][data-tema="claro"] {
+  --fuente-texto: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --fuente-titulo: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --radio: 24px;
+  --fondo: #f4eff2;
+  --capa-fondo: radial-gradient(55% 40% at 88% 4%, rgba(220, 60, 110, 0.18), transparent 70%),
+    radial-gradient(50% 45% at 8% 92%, rgba(180, 40, 90, 0.12), transparent 70%), linear-gradient(180deg, #f8f4f6, #efe8ec);
+  --velo: transparent;
+  --sheet: rgba(255, 255, 255, 0.72);
+  --sheet-solido: #fcf9fb;
+  --line: rgba(60, 10, 30, 0.1);
+  --ink: #1d1218;
+  --ink-2: #4e3a45;
+  --muted: #6c5863;
+  --acento: #1d1218;
+  --acento-texto: #a3154a;
+  --acento-suave: rgba(163, 21, 74, 0.1);
+  --on-acento: #ffffff;
+  --ingreso: #1d65a6;
+  --salida: #b4501f;
+  --foco: #a3154a;
+  --heroe-fondo: linear-gradient(140deg, #6e0d37 0%, #ae184f 46%, #e0303c 100%);
+  --heroe-brillo: radial-gradient(circle at 90% 0%, rgba(255, 200, 220, 0.25), transparent 55%);
+  --heroe-texto: #fff5f7;
+  --heroe-texto-2: rgba(255, 245, 247, 0.86);
+  --heroe-chip-fondo: #ffffff;
+  --heroe-chip-texto: #6b0d33;
+  --graf-ingreso: #2a78d6;
+  --graf-gasto: #e0703a;
+  --graf-destacado: #c2185b;
+  --graf-superficie: #fcf9fb;
+}
+
+/* ===================== Hielo (propia: aurora fría) ===================== */
+:root[data-estilo="hielo"]:not([data-tema="claro"]) {
+  --fuente-texto: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --fuente-titulo: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 26px;
+  --fondo: #0a0f1c;
+  --capa-fondo: radial-gradient(60% 50% at 12% 8%, rgba(64, 200, 255, 0.32), transparent 70%),
+    radial-gradient(55% 45% at 92% 24%, rgba(140, 110, 255, 0.32), transparent 70%),
+    radial-gradient(70% 50% at 50% 100%, rgba(60, 255, 210, 0.15), transparent 70%), linear-gradient(180deg, #0b1222, #080c16);
+  --velo: rgba(6, 10, 20, 0.22);
+  --sheet: rgba(200, 230, 255, 0.07);
+  --sheet-solido: #111a2c;
+  --suave: rgba(190, 220, 255, 0.07);
+  --suave-2: rgba(190, 220, 255, 0.14);
+  --grid: rgba(190, 220, 255, 0.08);
+  --line: rgba(190, 220, 255, 0.15);
+  --ink: #eef5ff;
+  --ink-2: rgba(238, 245, 255, 0.77);
+  --muted: rgba(238, 245, 255, 0.58);
+  --acento: #7fe3ff;
+  --acento-texto: #7fe3ff;
+  --acento-suave: rgba(127, 227, 255, 0.15);
+  --on-acento: #04121c;
+  --ingreso: #7fe3ff;
+  --salida: #ff9db8;
+  --ok: #7cf0c5;
+  --alerta: #ffd980;
+  --foco: #7fe3ff;
+  --heroe-fondo: linear-gradient(135deg, #22b8f5 0%, #5f78ff 55%, #9558ff 100%);
+  --heroe-brillo: radial-gradient(circle at 85% 0%, rgba(255, 255, 255, 0.3), transparent 50%);
+  --heroe-texto: #ffffff;
+  --heroe-texto-2: rgba(255, 255, 255, 0.86);
+  --heroe-chip-fondo: #ffffff;
+  --heroe-chip-texto: #1d1660;
+  --graf-ingreso: #7fe3ff;
+  --graf-gasto: #ff9db8;
+  --graf-destacado: #b49bff;
+  --graf-riel: rgba(190, 220, 255, 0.07);
+  --graf-grid: rgba(190, 220, 255, 0.08);
+  --graf-texto: rgba(238, 245, 255, 0.62);
+  --graf-superficie: #141d30;
+}
+:root[data-estilo="hielo"][data-tema="claro"] {
+  --fuente-texto: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --fuente-titulo: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --peso-titulo: 700;
+  --radio: 26px;
+  --fondo: #eef3fb;
+  --capa-fondo: radial-gradient(60% 50% at 12% 8%, rgba(90, 200, 255, 0.35), transparent 70%),
+    radial-gradient(55% 45% at 92% 24%, rgba(160, 130, 255, 0.28), transparent 70%), linear-gradient(180deg, #f3f7fd, #e7eef9);
+  --velo: rgba(255, 255, 255, 0.18);
+  --sheet: rgba(255, 255, 255, 0.66);
+  --sheet-solido: #f9fbff;
+  --line: rgba(20, 40, 90, 0.12);
+  --ink: #0f1a2e;
+  --ink-2: #3c4a63;
+  --muted: #5a6780;
+  --acento: #0b7fb3;
+  --acento-texto: #0b6f9e;
+  --acento-suave: rgba(11, 127, 179, 0.12);
+  --on-acento: #ffffff;
+  --ingreso: #0b6f9e;
+  --salida: #b8325f;
+  --foco: #0b6f9e;
+  --heroe-fondo: linear-gradient(135deg, #22b8f5 0%, #5f78ff 55%, #9558ff 100%);
+  --heroe-brillo: radial-gradient(circle at 85% 0%, rgba(255, 255, 255, 0.3), transparent 50%);
+  --heroe-texto: #ffffff;
+  --heroe-texto-2: rgba(255, 255, 255, 0.9);
+  --heroe-chip-fondo: #ffffff;
+  --heroe-chip-texto: #1d1660;
+  --graf-ingreso: #1688c9;
+  --graf-gasto: #d4467a;
+  --graf-destacado: #6a4ff0;
+  --graf-superficie: #f9fbff;
+}

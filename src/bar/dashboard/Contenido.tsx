@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, CalendarDays, ChartNoAxesColumn, Coins, Landmark, Scale, TrendingUp, type LucideIcon } from 'lucide-react'
+import { useEstilo } from '../lib/estilo'
 import { useMenosMovimiento } from '../lib/hooks'
 import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../lib/formato'
 import type { Panel } from '../lib/rpc'
@@ -25,6 +26,7 @@ import {
 import { colorDeCategoria, type ColoresGrafico } from './colores'
 import { BarraReparto, BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
 import { Historial } from './Historial'
+import { Cifra, Dona, Medidor, Sparkline } from './piezas'
 
 function Seccion({
   id,
@@ -53,7 +55,7 @@ function Seccion({
           {antes && <p className="text-sm text-muted">{antes}</p>}
           <h2
             id={`${id}-titulo`}
-            className={`font-semibold tracking-tight ${principal ? 'mt-1 max-w-[5.5em] text-[3.1rem] leading-[1.02] text-balance sm:text-6xl' : 'text-[1.9rem] leading-tight sm:text-4xl'}`}
+            className={`titulo ${principal ? 'mt-1 max-w-[5.5em] text-[3.1rem] leading-[1.02] text-balance sm:text-6xl' : 'text-[1.9rem] leading-tight sm:text-4xl'}`}
           >
             {titulo}
           </h2>
@@ -66,23 +68,36 @@ function Seccion({
   )
 }
 
+type Formato = (n: number) => string
+const entero: Formato = (n) => String(Math.round(n))
+
 /** Variación contra el periodo anterior: píldora con flecha y signo (nunca solo color). Sin comparación posible no dice nada. */
-function Comparacion({ delta, subirEsBueno, nota }: { delta: number | null; subirEsBueno: boolean; nota?: string }) {
+function Comparacion({ delta, subirEsBueno, nota, plana = false }: { delta: number | null; subirEsBueno: boolean; nota?: string; plana?: boolean }) {
   if (delta !== null && Number.isFinite(delta)) {
     const sube = delta > 0
     const Flecha = sube ? ArrowUpRight : ArrowDownRight
     const tono = delta === 0 ? 'neutro' : sube === subirEsBueno ? 'ok' : 'salida'
+    const texto = `${sube ? '+' : ''}${Math.round(delta * 100)}%`
+    if (plana) {
+      // Sobre fondos pastel: sin colores de estado (no se leerían), solo flecha y texto.
+      return (
+        <span className="flex items-center gap-1 text-xs font-semibold opacity-80">
+          {delta !== 0 && <Flecha className="size-3.5" aria-hidden="true" />}
+          {texto} <span className="font-normal">vs. antes</span>
+        </span>
+      )
+    }
     return (
       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <Pildora tono={tono}>
           {delta !== 0 && <Flecha className="size-3" aria-hidden="true" />}
-          {`${sube ? '+' : ''}${Math.round(delta * 100)}%`}
+          {texto}
         </Pildora>
         <span className="text-xs text-muted">vs. periodo anterior</span>
       </span>
     )
   }
-  return nota ? <span className="text-xs text-muted">{nota}</span> : null
+  return nota ? <span className={`text-xs ${plana ? 'opacity-75' : 'text-muted'}`}>{nota}</span> : null
 }
 
 /** Ícono dentro de un círculo teñido con el color del dato (el único color de la interfaz es el de los datos y los acentos). */
@@ -98,29 +113,26 @@ function IconoCirculo({ icono: Icono, color, grande = false }: { icono: LucideIc
   )
 }
 
-/** Indicador en línea del encabezado: ícono en círculo, cifra, etiqueta y variación. */
-function IndicadorLinea({
-  icono,
-  color,
-  etiqueta,
-  valor,
-  delta,
-  subirEsBueno,
-  nota,
-}: {
+interface DatosIndicador {
   icono: LucideIcon
   color: string
   etiqueta: string
-  valor: string
+  numero: number
+  formato: Formato
   delta: number | null
   subirEsBueno: boolean
   nota?: string
-}) {
+  /** Valores por mes para el minigráfico (estilos con fichas). */
+  serie?: number[]
+}
+
+/** Indicador en línea del encabezado: ícono en círculo, cifra, etiqueta y variación. */
+function IndicadorLinea({ icono, color, etiqueta, numero, formato, delta, subirEsBueno, nota }: DatosIndicador) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <IconoCirculo icono={icono} color={color} grande />
       <div className="min-w-0">
-        <p className="cifras text-[1.6rem] leading-none font-semibold tracking-tight">{valor}</p>
+        <Cifra valor={numero} formato={formato} className="cifras titulo block text-[1.6rem] leading-none" />
         <p className="mt-1 text-sm text-ink-2">{etiqueta}</p>
         <div className="mt-1.5">
           <Comparacion delta={delta} subirEsBueno={subirEsBueno} nota={nota} />
@@ -130,34 +142,83 @@ function IndicadorLinea({
   )
 }
 
-/** Indicador en tarjeta (sección Ventas). */
-function IndicadorTarjeta({
-  icono,
-  color,
-  etiqueta,
-  valor,
-  delta,
-  subirEsBueno,
-  nota,
-}: {
-  icono: LucideIcon
-  color: string
-  etiqueta: string
-  valor: string
-  delta: number | null
-  subirEsBueno: boolean
-  nota?: string
-}) {
+/** Ficha (estilos con fichas o pastel): etiqueta e ícono arriba, cifra, variación y minigráfico del periodo. */
+function IndicadorFicha({ icono: Icono, color, etiqueta, numero, formato, delta, subirEsBueno, nota, serie, pastel = false, tono = 1 }: DatosIndicador & { pastel?: boolean; tono?: 1 | 2 | 3 | 4 }) {
   return (
-    <div className="cristal min-w-0 p-4">
+    <div
+      className={`viva min-w-0 p-4 ${pastel ? 'rounded-[var(--radio)] text-pastel-texto shadow-[var(--sombra)]' : 'cristal'}`}
+      style={pastel ? { background: `var(--pastel-${tono})` } : undefined}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className={`min-w-0 text-sm font-semibold ${pastel ? 'opacity-80' : 'text-ink-2'}`}>{etiqueta}</p>
+        {pastel ? (
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/10" aria-hidden="true">
+            <Icono className="size-4" />
+          </span>
+        ) : (
+          <IconoCirculo icono={Icono} color={color} />
+        )}
+      </div>
+      <Cifra valor={numero} formato={formato} className="cifras titulo mt-2 block text-[1.55rem] leading-tight" />
+      <div className="mt-1">
+        <Comparacion delta={delta} subirEsBueno={subirEsBueno} nota={nota} plana={pastel} />
+      </div>
+      {serie && serie.length > 1 && <Sparkline valores={serie} color={pastel ? 'currentColor' : color} className="mt-2 h-8 w-full" />}
+    </div>
+  )
+}
+
+/** Indicador en tarjeta (sección Ventas). */
+function IndicadorTarjeta({ icono, color, etiqueta, numero, formato, delta, subirEsBueno, nota }: DatosIndicador) {
+  return (
+    <div className="cristal viva min-w-0 p-4">
       <div className="flex items-center gap-2.5">
         <IconoCirculo icono={icono} color={color} />
         <p className="text-sm font-semibold text-ink-2">{etiqueta}</p>
       </div>
-      <p className="cifras mt-3 text-[1.65rem] leading-tight font-semibold tracking-tight">{valor}</p>
+      <Cifra valor={numero} formato={formato} className="cifras titulo mt-3 block text-[1.65rem] leading-tight" />
       <div className="mt-1.5">
         <Comparacion delta={delta} subirEsBueno={subirEsBueno} nota={nota} />
       </div>
+    </div>
+  )
+}
+
+interface FilaReparto {
+  clave: string | number
+  etiqueta: string
+  valor: number
+  color: string
+  detalle?: string
+}
+
+/** Gastos por categoría en la forma que usa cada estilo: barra segmentada, dona o barras con riel. */
+function RepartoGastos({ variante, filas, total }: { variante: 'barra' | 'dona' | 'barras'; filas: FilaReparto[]; total: number }) {
+  if (variante === 'barra') return <BarraReparto filas={filas} />
+  if (variante === 'barras') return <BarrasHorizontales filas={filas} />
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <Dona
+        partes={filas}
+        centro={
+          <>
+            <span className="text-xs text-ink-2">Gastos</span>
+            <Cifra valor={total} formato={dinero} className="cifras titulo text-lg" />
+          </>
+        }
+      />
+      <ul className="min-w-0 divide-y divide-line">
+        {filas.map((f) => (
+          <li key={f.clave} className="flex items-center gap-3 py-2.5 text-sm">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: f.color }} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate" title={f.etiqueta}>
+              {f.etiqueta}
+            </span>
+            <span className="cifras shrink-0 font-semibold">{dinero(f.valor)}</span>
+            {f.detalle && <span className="cifras w-10 shrink-0 text-right text-muted">{f.detalle}</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -216,6 +277,7 @@ export default function Contenido({
   const [aAnular, setAAnular] = useState<Movimiento | null>(null)
   const [avisoAnulado, setAvisoAnulado] = useState(false)
   const menosMovimiento = useMenosMovimiento()
+  const [estilo] = useEstilo()
   const raiz = useRef<HTMLDivElement>(null)
   const rango = useMemo(() => rangoDeFiltros(filtros, hoy), [filtros, hoy])
 
@@ -275,6 +337,7 @@ export default function Contenido({
   const sinDatos = c.filtrados.length === 0
   const descuadrados = c.cierres.filter((ci) => ci.diferencia !== 0).length
   const ultimoSaldo = c.saldo.at(-1)
+  const cierresRecientes = [...c.cierres].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 8)
 
   const verCuales = () => {
     alCambiarFiltros({ ...filtros, soloRevisar: true })
@@ -303,25 +366,41 @@ export default function Contenido({
     })
   }
 
-  const indicadores = (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:gap-x-8">
-      <IndicadorLinea icono={ArrowDownToLine} color="var(--ingreso)" etiqueta="Entró" valor={dinero(t.ingresos)} delta={c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null} subirEsBueno />
-      <IndicadorLinea icono={ArrowUpFromLine} color="var(--salida)" etiqueta="Se gastó" valor={dinero(t.gastos)} delta={c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null} subirEsBueno={false} />
-      <IndicadorLinea
-        icono={Scale}
-        color={t.resultado >= 0 ? 'var(--acento-texto)' : 'var(--salida)'}
-        etiqueta="Resultado"
-        valor={dineroConSigno(t.resultado)}
-        delta={c.tPrevio ? variacion(t.resultado, Math.abs(c.tPrevio.resultado)) : null}
-        subirEsBueno
-      />
-      <IndicadorLinea icono={Landmark} color="var(--alerta)" etiqueta="Al banco" valor={dinero(t.transferencias)} delta={null} subirEsBueno nota="En el periodo" />
+  const datosResumen: DatosIndicador[] = [
+    { icono: ArrowDownToLine, color: 'var(--ingreso)', etiqueta: 'Entró', numero: t.ingresos, formato: dinero, delta: c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null, subirEsBueno: true, serie: c.flujo.map((f) => f.ingresos) },
+    { icono: ArrowUpFromLine, color: 'var(--salida)', etiqueta: 'Se gastó', numero: t.gastos, formato: dinero, delta: c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null, subirEsBueno: false, serie: c.flujo.map((f) => f.gastos) },
+    {
+      icono: Scale,
+      color: t.resultado >= 0 ? 'var(--acento-texto)' : 'var(--salida)',
+      etiqueta: 'Resultado',
+      numero: t.resultado,
+      formato: dineroConSigno,
+      delta: c.tPrevio ? variacion(t.resultado, Math.abs(c.tPrevio.resultado)) : null,
+      subirEsBueno: true,
+      serie: c.flujo.map((f) => f.resultado),
+    },
+    { icono: Landmark, color: 'var(--alerta)', etiqueta: 'Al banco', numero: t.transferencias, formato: dinero, delta: null, subirEsBueno: true, nota: 'En el periodo', serie: c.flujo.map((f) => f.transferencias) },
+  ]
+  // "linea": a la derecha del título; "fichas" y "pastel": una fila de fichas bajo el título.
+  const indicadoresEnLinea = estilo.kpi === 'linea' && (
+    <div className="escalonado grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:gap-x-8">
+      {datosResumen.map((d) => (
+        <IndicadorLinea key={d.etiqueta} {...d} />
+      ))}
     </div>
   )
+  const fichas = estilo.kpi !== 'linea' && (
+    <div className="escalonado grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {datosResumen.map((d, i) => (
+        <IndicadorFicha key={d.etiqueta} {...d} pastel={estilo.kpi === 'pastel'} tono={((i % 4) + 1) as 1 | 2 | 3 | 4} />
+      ))}
+    </div>
+  )
+  const heroeConColor = estilo.heroe !== 'cristal'
 
   return (
     <div ref={raiz} className="space-y-14 sm:space-y-16">
-      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} derecha={indicadores} principal>
+      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} derecha={indicadoresEnLinea ? <div className="max-lg:hidden">{indicadoresEnLinea}</div> : undefined} principal>
         {(avisoAnulado || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
             {avisoAnulado && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
@@ -340,22 +419,22 @@ export default function Contenido({
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="cristal relative flex flex-col justify-between overflow-hidden p-6 sm:p-7 lg:col-span-5">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,var(--acento-suave),transparent_60%)]" aria-hidden="true" />
+        <div className="escalonado grid gap-4 lg:grid-cols-12">
+          <div className={`${heroeConColor ? 'heroe-degradado' : 'cristal'} viva relative flex flex-col justify-between overflow-hidden p-6 sm:p-7 lg:col-span-5`}>
+            <div className="pointer-events-none absolute inset-0" style={{ background: 'var(--heroe-brillo)' }} aria-hidden="true" />
             <div className="relative">
-              <p className="text-sm font-semibold text-ink-2">Efectivo en caja</p>
-              <p className="cifras mt-2 text-[3.4rem] leading-none font-semibold tracking-tight sm:text-6xl">{dinero(efectivo)}</p>
-              <p className="mt-3 max-w-xs text-sm text-ink-2">El efectivo que hay ahora mismo en la caja.</p>
-              {pendientes > 0 && <p className="mt-2 text-sm text-alerta">Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
+              <p className="text-sm font-semibold text-heroe-texto-2">Efectivo en caja</p>
+              <Cifra valor={efectivo} formato={dinero} className="cifras titulo mt-2 block text-[3.4rem] leading-none sm:text-6xl" />
+              <p className="mt-3 max-w-xs text-sm text-heroe-texto-2">El efectivo que hay ahora mismo en la caja.</p>
+              {pendientes > 0 && <p className={`mt-2 text-sm ${heroeConColor ? 'font-semibold text-heroe-texto' : 'text-alerta'}`}>Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
             </div>
             {paraTransferir > 0 ? (
-              <div className="relative mt-8 rounded-2xl bg-acento px-4 py-3 text-on-acento">
+              <div className="relative mt-8 rounded-2xl px-4 py-3" style={{ background: 'var(--heroe-chip-fondo)', color: 'var(--heroe-chip-texto)' }}>
                 <p className="text-xs font-semibold opacity-80">Recomendado transferir al banco</p>
-                <p className="cifras text-2xl font-semibold">{dinero(paraTransferir)}</p>
+                <Cifra valor={paraTransferir} formato={dinero} className="cifras titulo block text-2xl" />
               </div>
             ) : (
-              <p className="relative mt-8 rounded-2xl bg-suave px-4 py-3 text-sm text-ink-2">Todavía no hace falta transferir al banco.</p>
+              <p className="relative mt-8 rounded-2xl bg-black/10 px-4 py-3 text-sm text-heroe-texto-2">Todavía no hace falta transferir al banco.</p>
             )}
           </div>
           <div className="lg:col-span-7">
@@ -365,7 +444,7 @@ export default function Contenido({
               resumen={
                 ultimoSaldo && (
                   <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="cifras text-3xl font-semibold tracking-tight">{dinero(ultimoSaldo.saldo)}</span>
+                    <Cifra valor={ultimoSaldo.saldo} formato={dinero} className="cifras titulo text-3xl" />
                     <span className="text-sm text-ink-2">al cierre del {fechaLarga(ultimoSaldo.fecha)}</span>
                   </p>
                 )
@@ -378,7 +457,10 @@ export default function Contenido({
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-12">
+        {/* En el celular lo primero es cuánto hay en caja; los indicadores van después. */}
+        {indicadoresEnLinea && <div className="mt-6 lg:hidden">{indicadoresEnLinea}</div>}
+        {fichas && <div className="mt-4">{fichas}</div>}
+        <div className="escalonado mt-4 grid gap-4 lg:grid-cols-12">
           {consejos.length > 0 && (
             <div className="lg:col-span-5">
               <Tarjeta titulo="Para tener en cuenta" detalle="Lo que conviene mirar con estos filtros." className="h-full">
@@ -414,7 +496,7 @@ export default function Contenido({
       </Seccion>
 
       <Seccion id="gastos" titulo="¿En qué se gastó el dinero?" descripcion={`${dinero(t.gastos)} en gastos con estos filtros. Las transferencias al banco no son gasto.`}>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="escalonado grid gap-4 lg:grid-cols-2">
           <MarcoGrafico
             titulo="Por categoría"
             detalle="Cuánto se llevó cada categoría del total de gastos."
@@ -422,7 +504,9 @@ export default function Contenido({
             tabla={<TablaDatos columnas={['Categoría', 'Total', 'Parte', 'Registros']} filas={c.porCategoria.map((g) => [g.categoria, dinero(g.total), `${Math.round(g.porcentaje * 100)}%`, g.cantidad])} />}
           >
             {c.porCategoria.length ? (
-              <BarraReparto
+              <RepartoGastos
+                variante={estilo.reparto}
+                total={t.gastos}
                 filas={c.porCategoria.map((g) => ({
                   clave: g.categoria_id,
                   etiqueta: g.categoria,
@@ -475,21 +559,22 @@ export default function Contenido({
       </Seccion>
 
       <Seccion id="ventas" titulo="Ventas" descripcion="Solo la categoría Venta bar. Entregas y donaciones no se cuentan aquí.">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <IndicadorTarjeta icono={Coins} color="var(--ingreso)" etiqueta="Total vendido" valor={dinero(c.ventas.total)} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} subirEsBueno />
-          <IndicadorTarjeta icono={CalendarDays} color="var(--ingreso)" etiqueta="Días con venta" valor={String(c.ventas.dias)} delta={null} subirEsBueno nota="Con al menos una venta" />
-          <IndicadorTarjeta icono={ChartNoAxesColumn} color="var(--ingreso)" etiqueta="Promedio por día" valor={dinero(c.ventas.promedioPorDia)} delta={null} subirEsBueno nota="Solo días con venta" />
+        <div className="escalonado grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <IndicadorTarjeta icono={Coins} color="var(--ingreso)" etiqueta="Total vendido" numero={c.ventas.total} formato={dinero} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} subirEsBueno />
+          <IndicadorTarjeta icono={CalendarDays} color="var(--ingreso)" etiqueta="Días con venta" numero={c.ventas.dias} formato={entero} delta={null} subirEsBueno nota="Con al menos una venta" />
+          <IndicadorTarjeta icono={ChartNoAxesColumn} color="var(--ingreso)" etiqueta="Promedio por día" numero={c.ventas.promedioPorDia} formato={dinero} delta={null} subirEsBueno nota="Solo días con venta" />
           <IndicadorTarjeta
             icono={TrendingUp}
             color="var(--ingreso)"
             etiqueta="Mejor día"
-            valor={c.ventas.mejorDia ? dinero(c.ventas.mejorDia.total) : '—'}
+            numero={c.ventas.mejorDia?.total ?? 0}
+            formato={c.ventas.mejorDia ? dinero : () => '—'}
             delta={null}
             subirEsBueno
             nota={c.ventas.mejorDia ? fechaLarga(c.ventas.mejorDia.fecha) : 'Sin ventas'}
           />
         </div>
-        <div className="mt-4 grid gap-4 lg:grid-cols-12">
+        <div className="escalonado mt-4 grid gap-4 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <MarcoGrafico
               titulo="Por semana"
@@ -520,7 +605,7 @@ export default function Contenido({
       </Seccion>
 
       <Seccion id="banco" titulo="Banco y cierres de caja" descripcion="El efectivo que pasó a la cuenta del bar y cómo cuadró la caja al final de cada día.">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="escalonado grid gap-4 lg:grid-cols-2">
           <Tarjeta
             titulo="Transferencias al banco"
             detalle={c.transferencias.length ? `${c.transferencias.length === 1 ? '1 transferencia' : `${c.transferencias.length} transferencias`} por ${dinero(t.transferencias)}.` : undefined}
@@ -543,8 +628,17 @@ export default function Contenido({
           </Tarjeta>
           <Tarjeta titulo="Cierres de caja" detalle={c.cierres.length ? `Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : undefined}>
             {c.cierres.length ? (
+              <>
+                {estilo.cierres === 'medidor' && (
+                  <div className="mb-4">
+                    <Medidor fraccion={(c.cierres.length - descuadrados) / c.cierres.length} color={colores.destacado ?? colores.ingreso}>
+                      <Cifra valor={c.cierres.length - descuadrados} formato={entero} className="cifras titulo text-3xl leading-none" />
+                      <span className="mt-1 text-xs text-ink-2">de {c.cierres.length} cuadraron</span>
+                    </Medidor>
+                  </div>
+                )}
               <ul className="divide-y divide-line">
-                {c.cierres.map((ci) => (
+                {cierresRecientes.map((ci) => (
                   <li key={ci.id} className="flex items-start justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="font-semibold">{fechaLarga(ci.fecha)}</p>
@@ -560,6 +654,8 @@ export default function Contenido({
                   </li>
                 ))}
               </ul>
+                {c.cierres.length > cierresRecientes.length && <p className="pt-3 text-xs text-muted">Y {c.cierres.length - cierresRecientes.length} cierres más en el periodo.</p>}
+              </>
             ) : (
               <p className="text-ink-2">No hay cierres en este periodo. Se registran con "Registrar", pestaña Cierre, al final de cada día.</p>
             )}

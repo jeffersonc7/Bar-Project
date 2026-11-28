@@ -13,9 +13,14 @@
     "test:e2e": "LD_LIBRARY_PATH=$HOME/.cache/caja-bar-libs/raiz/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} bash scripts/con-node22.sh playwright test",
     "e2e:preparar": "bash scripts/preparar-e2e.sh",
     "probar:api": "node scripts/probar-api.mjs",
-    "clave": "bash scripts/con-node22.sh node scripts/hash-clave.mjs"
+    "clave": "bash scripts/con-node22.sh node scripts/hash-clave.mjs",
+    "build:demo": "VITE_DEMO=1 bash scripts/con-node22.sh vite build --mode demo",
+    "demo:empaquetar": "node scripts/empaquetar-demo.mjs dist-demo dist-demo/propuestas-bar.html"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.0",
+    "@fontsource-variable/outfit": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
     "@fontsource-variable/urbanist": "5.3.0",
     "@supabase/supabase-js": "2.118.0",
     "@tanstack/react-query": "5.105.0",

@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Diseño "Solvik" (rama experimental): tema oscuro por defecto con modo claro, fondo de foto
- * difuminada, tarjetas de vidrio, acentos pastel (lima, salmón, celeste) y tipografía Urbanist.
- * Todo el color sale de estos tokens; el tema se cambia con data-tema en <html> (ver lib/tema.ts).
+ * Propuestas de diseño: 7 estilos (data-estilo en <html>), cada uno con modo claro y oscuro (data-tema).
+ * Aquí van la estructura, las animaciones y los tokens del estilo por defecto (Lima, la recreación de
+ * Solvik). Los demás estilos solo redefinen tokens en estilos/temas.css. Todo color sale de tokens.
  */
 @theme inline {
   --color-paper: var(--paper);
@@ -36,18 +36,27 @@
   --color-alerta-suave: var(--alerta-suave);
   --color-ok: var(--ok);
   --color-ok-suave: var(--ok-suave);
-  --font-sans: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-heroe-texto: var(--heroe-texto);
+  --color-heroe-texto-2: var(--heroe-texto-2);
+  --color-pastel-texto: var(--pastel-texto);
+  --font-sans: var(--fuente-texto);
+  --font-serif: var(--fuente-titulo);
+  --font-titulo: var(--fuente-titulo);
   /* Movimiento: una sola curva para todo (rápida al empezar, suave al llegar). */
   --ease-bar: cubic-bezier(0.2, 0.8, 0.2, 1);
   --default-transition-duration: 180ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* ---------- Tema oscuro (por defecto) ---------- */
-:root,
-:root[data-tema="oscuro"] {
+/* ---------- Lima (por defecto), modo oscuro ---------- */
+:root {
   color-scheme: dark;
+  --fuente-texto: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-titulo: "Urbanist Variable", "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --peso-titulo: 600;
+  --radio: 22px;
+  --radio-chico: 14px;
+  --capa-fondo: url("/fondo.webp") center / cover no-repeat;
   --fondo: #111513;
   --velo: linear-gradient(180deg, rgba(10, 14, 12, 0.7), rgba(10, 14, 12, 0.86));
   --paper: #111513;
@@ -76,13 +85,37 @@
   --ok-suave: rgba(111, 224, 176, 0.14);
   --foco: #c8f07a;
   --sombra: 0 28px 70px -28px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --sombra-alta: 0 36px 80px -30px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.22);
   --cristal: blur(22px) saturate(1.5);
+  /* Tarjeta principal (Efectivo en caja) */
+  --heroe-fondo: var(--sheet);
+  --heroe-brillo: radial-gradient(circle at 100% 0%, var(--acento-suave), transparent 60%);
+  --heroe-texto: var(--ink);
+  --heroe-texto-2: var(--ink-2);
+  --heroe-chip-fondo: var(--acento);
+  --heroe-chip-texto: var(--on-acento);
+  /* Fichas pastel */
+  --pastel-1: #efe3cf;
+  --pastel-2: #bfe6c6;
+  --pastel-3: #f4b2a2;
+  --pastel-4: #d6d0f6;
+  --pastel-texto: #1b1a17;
+  /* Gráficos */
+  --graf-ingreso: #8fd0ff;
+  --graf-gasto: #ff9b85;
+  --graf-destacado: #c8f07a;
+  --graf-riel: rgba(255, 255, 255, 0.06);
+  --graf-grid: rgba(255, 255, 255, 0.08);
+  --graf-eje: rgba(255, 255, 255, 0.2);
+  --graf-texto: rgba(243, 246, 242, 0.62);
+  --graf-cursor: rgba(255, 255, 255, 0.06);
+  --graf-superficie: #262a27;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
   --rapido: 180ms;
   --medio: 300ms;
 }
 
-/* ---------- Tema claro ---------- */
+/* ---------- Lima, modo claro ---------- */
 :root[data-tema="claro"] {
   color-scheme: light;
   --fondo: #e9eee8;
@@ -113,33 +146,41 @@
   --ok-suave: rgba(23, 105, 74, 0.12);
   --foco: #131a15;
   --sombra: 0 24px 60px -30px rgba(30, 50, 36, 0.35), 0 1px 4px rgba(30, 50, 36, 0.08);
+  --sombra-alta: 0 32px 70px -30px rgba(30, 50, 36, 0.45), 0 2px 8px rgba(30, 50, 36, 0.1);
+  --graf-ingreso: #2a78d6;
+  --graf-gasto: #e34948;
+  --graf-destacado: #5f9a00;
+  --graf-riel: rgba(20, 32, 24, 0.06);
+  --graf-grid: rgba(20, 32, 24, 0.09);
+  --graf-eje: rgba(20, 32, 24, 0.25);
+  --graf-texto: #5b675f;
+  --graf-cursor: rgba(20, 32, 24, 0.05);
+  --graf-superficie: #f9faf9;
 }
 
 html {
   background: var(--fondo);
+  transition: background-color 400ms var(--curva);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--fuente-texto);
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
-/*
- * Fondo de foto difuminada: la foto ya viene desenfocada (public/fondo.webp, 5 kB) para no gastar
- * batería del celular aplicando un blur en vivo; encima, un velo oscuro (o claro) la apaga.
- */
+/* Fondo de cada estilo (foto pre-difuminada o degradados) y, encima, un velo que lo apaga. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -2;
-  background: url("/fondo.webp") center / cover no-repeat;
+  background: var(--capa-fondo);
 }
 body::after {
   content: "";
@@ -177,18 +218,24 @@ textarea {
   outline-offset: 2px;
 }
 
-.cifras {
-  font-variant-numeric: tabular-nums;
+.titulo {
+  font-family: var(--fuente-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
 }
 
 @layer components {
+  .cifras {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---------- Vidrio ---------- */
 
   /* Tarjeta de vidrio: borde fino, sombra grande y suave, desenfoque del fondo. */
   .cristal {
     background: var(--sheet);
     border: 1px solid var(--line);
-    border-radius: 22px;
+    border-radius: var(--radio);
     box-shadow: var(--sombra);
     -webkit-backdrop-filter: var(--cristal);
     backdrop-filter: var(--cristal);
@@ -219,6 +266,15 @@ textarea {
     }
   }
 
+  /* Tarjeta principal con degradado o pastel (según el estilo). */
+  .heroe-degradado {
+    background: var(--heroe-fondo);
+    color: var(--heroe-texto);
+    border: 1px solid color-mix(in srgb, white 14%, transparent);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+  }
+
   /* Lista con columna de fecha a la izquierda, como el cuaderno del bar (lista de registros del cajón). */
   .hoja {
     position: relative;
@@ -245,6 +301,67 @@ textarea {
 
 /* ---------- Movimiento (solo si la persona no pidió menos movimiento) ---------- */
 @media (prefers-reduced-motion: no-preference) {
+  /* Entrada escalonada: cada tarjeta sube y aparece un poco después de la anterior. */
+  .escalonado > * {
+    animation: entra 640ms var(--curva) both;
+  }
+  .escalonado > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .escalonado > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .escalonado > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+  .escalonado > :nth-child(5) {
+    animation-delay: 280ms;
+  }
+  .escalonado > :nth-child(n + 6) {
+    animation-delay: 340ms;
+  }
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.985);
+    }
+  }
+
+  /* Tarjetas vivas: se elevan al pasar el puntero (solo con mouse; en el celular no hay hover). */
+  .viva {
+    transition:
+      transform var(--medio) var(--curva),
+      box-shadow var(--medio) var(--curva);
+  }
+  @media (hover: hover) {
+    .viva:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--sombra-alta);
+    }
+  }
+  .viva:active {
+    transform: scale(0.99);
+  }
+
+  /* Barras que crecen desde la izquierda y medidores que se llenan al aparecer. */
+  .crece-x {
+    transform-origin: left center;
+    animation: crece-x 900ms var(--curva) both;
+  }
+  @keyframes crece-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .barrido {
+    animation: barrido 1100ms var(--curva) both;
+  }
+  @keyframes barrido {
+    from {
+      stroke-dashoffset: var(--largo);
+    }
+  }
+
   .desliza-izq[open] {
     animation: desliza-izq var(--medio) var(--curva);
   }

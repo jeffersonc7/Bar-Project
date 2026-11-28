@@ -22,6 +22,8 @@ export interface ColoresGrafico {
   gasto: string
   /** Riel gris detrás de las columnas (la parte "vacía" de cada barra). */
   riel: string
+  /** Color de realce del estilo (la mejor semana, el arco del medidor). */
+  destacado?: string
   serie: string[]
 }
 
@@ -61,4 +63,28 @@ export function colorDeCategoria(id: number, categoriasGasto: CategoriaBasica[],
   const orden = categoriasGasto.map((c) => c.id).sort((a, b) => a - b)
   const i = orden.indexOf(id) + 1
   return i >= 1 && i < colores.serie.length ? colores.serie[i] : colores.texto
+}
+
+/**
+ * Colores de los gráficos tomados de los tokens del estilo y modo actuales (--graf-* en el CSS), para
+ * que cada propuesta pinte sus gráficos con su paleta. La paleta categórica (orden de tonos para
+ * daltonismo) se mantiene; si el CSS no está disponible (pruebas en Node), se usa coloresGrafico().
+ */
+export function coloresDesdeCss(oscuro: boolean): ColoresGrafico {
+  const base = coloresGrafico(oscuro)
+  if (typeof document === 'undefined') return base
+  const css = getComputedStyle(document.documentElement)
+  const leer = (nombre: string, respaldo: string) => css.getPropertyValue(nombre).trim() || respaldo
+  return {
+    ...base,
+    superficie: leer('--graf-superficie', base.superficie),
+    grid: leer('--graf-grid', base.grid),
+    eje: leer('--graf-eje', base.eje),
+    texto: leer('--graf-texto', base.texto),
+    cursor: leer('--graf-cursor', base.cursor),
+    ingreso: leer('--graf-ingreso', base.ingreso),
+    gasto: leer('--graf-gasto', base.gasto),
+    riel: leer('--graf-riel', base.riel),
+    destacado: leer('--graf-destacado', base.ingreso),
+  }
 }

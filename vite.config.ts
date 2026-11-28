@@ -4,7 +4,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// Modo "demo" (propuestas de diseño): un solo archivo HTML con todo adentro (código, estilos, fuentes
+// e imágenes) para publicarlo como página y abrirlo desde el celular; datos de ejemplo, sin service worker.
+export default defineConfig(({ mode }) => {
+  const demo = mode === 'demo'
+  return {
+  base: demo ? './' : '/',
   resolve: {
     // "@/components/ui/..." como en shadcn; apunta al código de la app.
     alias: [{ find: /^@\//, replacement: '/src/bar/' }],
@@ -12,7 +17,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    !demo && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icono.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -37,19 +42,26 @@ export default defineConfig({
       },
     }),
   ],
-  build: {
-    rollupOptions: {
-      output: {
-        // Librerías en archivos aparte: cambian poco, así el celular las mantiene en caché entre versiones.
-        manualChunks(id) {
-          if (/node_modules\/@supabase\//.test(id)) return 'supabase'
-          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+  build: demo
+    ? {
+        outDir: 'dist-demo',
+        assetsInlineLimit: 100_000_000,
+        rollupOptions: { output: { inlineDynamicImports: true } },
+      }
+    : {
+        rollupOptions: {
+          output: {
+            // Librerías en archivos aparte: cambian poco, así el celular las mantiene en caché entre versiones.
+            manualChunks(id: string) {
+              if (/node_modules\/@supabase\//.test(id)) return 'supabase'
+              if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+            },
+          },
         },
       },
-    },
-  },
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'node',
   },
+  }
 })

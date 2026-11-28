@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { crearFetchDemo } from '../demo/servidor'
 import type { Database } from './database.types'
 
 // Valores públicos del proyecto (la clave "publishable" está hecha para ir en el navegador;
@@ -11,4 +12,7 @@ const clavePublica = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || CLAVE_PUBL
 
 export const configurado = Boolean(url && clavePublica)
 
-export const supabase = createClient<Database>(url, clavePublica)
+/** Demo de las propuestas de diseño: datos de ejemplo en memoria, sin red ni base real (clave 1234). */
+export const modoDemo = import.meta.env.VITE_DEMO === '1'
+
+export const supabase = createClient<Database>(url, clavePublica, modoDemo ? { global: { fetch: crearFetchDemo() } } : undefined)

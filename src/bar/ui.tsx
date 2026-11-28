@@ -106,10 +106,10 @@ export function Tarjeta({
   const Envoltorio = figura ? 'figure' : 'div'
   const Cabecera = figura ? 'figcaption' : 'div'
   return (
-    <Envoltorio className={`cristal min-w-0 p-4 sm:p-5 ${className}`}>
+    <Envoltorio className={`cristal viva min-w-0 p-4 sm:p-5 ${className}`}>
       <Cabecera className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold tracking-tight">{titulo}</h3>
+          <h3 className="titulo text-base">{titulo}</h3>
           {detalle && <p className="mt-0.5 text-sm text-ink-2">{detalle}</p>}
         </div>
         {acciones && <div className="flex shrink-0 items-center gap-1.5">{acciones}</div>}
