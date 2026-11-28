@@ -30,6 +30,9 @@ export function descripcionUtil(m: { descripcion: string | null; categoria: stri
 
 const detalleDe = (m: Movimiento) => [m.vendedor && `Vendió ${m.vendedor}`, descripcionUtil(m)].filter(Boolean).join('. ')
 
+/** Nombre accesible del botón: dice cuál movimiento se anula (con varios "Anular" iguales no se distinguen). */
+const nombreAnular = (m: Movimiento) => `Anular ${m.categoria} de ${dinero(m.monto)} del ${fechaConAnio(m.fecha)}`
+
 function Monto({ m }: { m: Movimiento }) {
   const salida = m.tipo !== 'ingreso'
   return (
@@ -115,7 +118,7 @@ export function Historial({
               </p>
               <Notas m={m} />
               {puedeAnular && !m.anulado && (
-                <Boton variante="texto" className="mt-1 text-sm" onClick={() => alAnular(m)}>
+                <Boton variante="texto" className="mt-1 text-sm" aria-label={nombreAnular(m)} onClick={() => alAnular(m)}>
                   Anular
                 </Boton>
               )}
@@ -158,7 +161,7 @@ export function Historial({
                 {puedeAnular && (
                   <td className="px-4 py-3 text-right">
                     {!m.anulado && (
-                      <Boton variante="texto" className="text-sm" onClick={() => alAnular(m)}>
+                      <Boton variante="texto" className="text-sm" aria-label={nombreAnular(m)} onClick={() => alAnular(m)}>
                         Anular
                       </Boton>
                     )}

@@ -5,7 +5,7 @@ import { nuevoId } from '../lib/ids'
 import type { Categoria } from '../lib/rpc'
 import { leerMonto, validarFecha, validarNombre, validarTexto } from '../lib/validaciones'
 import type { MovimientoLocal } from '../offline/baseLocal'
-import { Aviso, Boton, Campo, EntradaMonto, IconoAlerta, IconoOk, Opciones, claseEntrada } from '../ui'
+import { Aviso, Boton, Campo, EntradaMonto, IconoAlerta, IconoOk, Opciones, claseEntrada, enfocarPrimerError } from '../ui'
 import type { Borrador } from './tipos'
 
 type Errores = Record<string, string | null | undefined>
@@ -74,8 +74,9 @@ export function FormVenta({ nombre, ...p }: PropsFormulario & { nombre: string }
 
   if (!categoria) return <SinCategorias />
 
-  function revisar(e: FormEvent) {
+  function revisar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const formulario = e.currentTarget
     if (!categoria) return
     const m = leerMonto(monto)
     const quien = vendedor === OTRO ? otroVendedor.trim() : vendedor
@@ -86,7 +87,7 @@ export function FormVenta({ nombre, ...p }: PropsFormulario & { nombre: string }
       nota: validarTexto(nota, false, ''),
     }
     setErrores(nuevos)
-    if (hayErrores(nuevos) || !m.ok) return
+    if (hayErrores(nuevos) || !m.ok) return enfocarPrimerError(formulario)
     p.alRevisar({
       clase: 'movimientos',
       titulo: '¿Guardar esta venta?',
@@ -111,7 +112,7 @@ export function FormVenta({ nombre, ...p }: PropsFormulario & { nombre: string }
       <Campo etiqueta="Monto vendido" htmlFor="monto" error={errores.monto}>
         <EntradaMonto id="monto" valor={monto} alCambiar={setMonto} invalido={Boolean(errores.monto)} />
       </Campo>
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="mb-1.5 text-sm font-semibold text-ink-2">¿Quién vendió?</legend>
         <Opciones nombre="vendedor" etiqueta="¿Quién vendió?" opciones={OPCIONES_VENDEDOR} valor={vendedor} alCambiar={setVendedor} />
         {vendedor === OTRO && (
@@ -120,6 +121,7 @@ export function FormVenta({ nombre, ...p }: PropsFormulario & { nombre: string }
             placeholder="Nombre de quien vendió"
             value={otroVendedor}
             onChange={(e) => setOtroVendedor(e.target.value)}
+            aria-invalid={Boolean(errores.vendedor) || undefined}
             className={`${claseEntrada} mt-2`}
           />
         )}
@@ -170,8 +172,9 @@ export function FormGastos(p: PropsFormulario) {
     }, 0),
   )
 
-  function revisar(e: FormEvent) {
+  function revisar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const formulario = e.currentTarget
     const errFecha = validarFecha(p.fecha, p.hoy)
     const nuevos: Record<string, Errores> = {}
     const movimientos: MovimientoLocal[] = []
@@ -202,7 +205,7 @@ export function FormGastos(p: PropsFormulario) {
     setErrores(nuevos)
     setErrorFecha(errFecha)
     if (filas.length > MAX_GASTOS_POR_ENVIO) return
-    if (errFecha || movimientos.length !== filas.length) return
+    if (errFecha || movimientos.length !== filas.length) return enfocarPrimerError(formulario)
     p.alRevisar({
       clase: 'movimientos',
       titulo: filas.length === 1 ? '¿Guardar este gasto?' : `¿Guardar estos ${filas.length} gastos?`,
@@ -219,7 +222,7 @@ export function FormGastos(p: PropsFormulario) {
         const err = errores[f.llave] ?? {}
         const textos = textosDescripcion(cat)
         return (
-          <fieldset key={f.llave} className="space-y-4 rounded-xl border border-line p-4">
+          <fieldset key={f.llave} className="min-w-0 space-y-4 rounded-xl border border-line p-4">
             <legend className="sr-only">{`Gasto ${i + 1}`}</legend>
             {filas.length > 1 && (
               <div className="flex items-center justify-between">
@@ -298,8 +301,9 @@ export function FormOtroIngreso(p: PropsFormulario) {
 
   if (!opciones.length) return <SinCategorias />
 
-  function revisar(e: FormEvent) {
+  function revisar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const formulario = e.currentTarget
     const cat = opciones.find((c) => String(c.id) === categoriaId)
     const m = leerMonto(monto)
     const nuevos: Errores = {
@@ -309,7 +313,7 @@ export function FormOtroIngreso(p: PropsFormulario) {
       detalle: validarTexto(detalle, true, 'Escribe de quién o de qué es el ingreso.'),
     }
     setErrores(nuevos)
-    if (hayErrores(nuevos) || !cat || !m.ok) return
+    if (hayErrores(nuevos) || !cat || !m.ok) return enfocarPrimerError(formulario)
     p.alRevisar({
       clase: 'movimientos',
       titulo: '¿Guardar este ingreso?',
@@ -331,7 +335,7 @@ export function FormOtroIngreso(p: PropsFormulario) {
   return (
     <form onSubmit={revisar} noValidate className="space-y-5">
       <CampoFecha fecha={p.fecha} alCambiar={p.alCambiarFecha} hoy={p.hoy} error={errores.fecha} />
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="mb-1.5 text-sm font-semibold text-ink-2">Tipo de ingreso</legend>
         <Opciones
           nombre="tipo-ingreso"
@@ -339,6 +343,7 @@ export function FormOtroIngreso(p: PropsFormulario) {
           opciones={opciones.map((c) => ({ valor: String(c.id), texto: c.nombre }))}
           valor={categoriaId}
           alCambiar={setCategoriaId}
+          invalido={Boolean(errores.categoria)}
         />
         <ErrorDeGrupo texto={errores.categoria} />
       </fieldset>
@@ -372,8 +377,9 @@ export function FormBanco({ caja, sugerido, ...p }: PropsFormulario & { caja: nu
 
   if (!categoria) return <SinCategorias />
 
-  function revisar(e: FormEvent) {
+  function revisar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const formulario = e.currentTarget
     if (!categoria) return
     const m = leerMonto(monto)
     const nuevos: Errores = {
@@ -386,7 +392,7 @@ export function FormBanco({ caja, sugerido, ...p }: PropsFormulario & { caja: nu
       nota: validarTexto(nota, false, ''),
     }
     setErrores(nuevos)
-    if (hayErrores(nuevos) || !m.ok) return
+    if (hayErrores(nuevos) || !m.ok) return enfocarPrimerError(formulario)
     p.alRevisar({
       clase: 'movimientos',
       titulo: '¿Guardar esta transferencia al banco?',
@@ -447,15 +453,16 @@ export function FormCierre({ caja, ...p }: PropsFormulario & { caja: number | nu
   const diferencia = esperado !== null && lectura.ok ? redondear(lectura.valor - esperado) : null
   const pideNota = diferencia !== null && diferencia !== 0
 
-  function revisar(e: FormEvent) {
+  function revisar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const formulario = e.currentTarget
     const nuevos: Errores = {
       fecha: validarFecha(p.fecha, p.hoy),
       contado: lectura.ok ? null : lectura.error,
       nota: validarTexto(nota, pideNota, 'No cuadra: explica qué pasó antes de guardar.'),
     }
     setErrores(nuevos)
-    if (hayErrores(nuevos) || !lectura.ok) return
+    if (hayErrores(nuevos) || !lectura.ok) return enfocarPrimerError(formulario)
     p.alRevisar({
       clase: 'cierre',
       titulo: '¿Guardar el cierre de caja?',

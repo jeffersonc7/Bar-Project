@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import { CircleCheck, Clock, Info, TriangleAlert, WifiOff } from 'lucide-react'
 
 /* ---------- Íconos (Lucide; decorativos: van junto a un texto que los explica) ---------- */
@@ -56,22 +56,38 @@ export function Campo({
   error?: string | null
   children: ReactNode
 }) {
+  // El mensaje (error o ayuda) queda unido al campo: los lectores de pantalla lo leen al enfocarlo.
+  const idMensaje = htmlFor && (error || ayuda) ? `${htmlFor}-mensaje` : undefined
+  const campo = idMensaje && isValidElement(children) ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string }>, { 'aria-describedby': idMensaje }) : children
   return (
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="block text-sm font-semibold text-ink-2">
         {etiqueta}
       </label>
-      {children}
+      {campo}
       {error ? (
-        <p className="flex items-start gap-1.5 text-sm text-salida" role="alert">
+        <p id={idMensaje} className="flex items-start gap-1.5 text-sm text-salida" role="alert">
           <IconoAlerta className="mt-0.5 size-4" />
           {error}
         </p>
       ) : ayuda ? (
-        <p className="text-sm text-muted">{ayuda}</p>
+        <p id={idMensaje} className="text-sm text-muted">
+          {ayuda}
+        </p>
       ) : null}
     </div>
   )
+}
+
+/** Tras enviar un formulario con errores, lleva el foco al primer campo inválido (y desplaza hasta él). */
+export function enfocarPrimerError(form: HTMLFormElement | null): void {
+  // Se espera a que React dibuje los errores (aria-invalid) antes de buscar el campo.
+  setTimeout(() => {
+    const marcado = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!marcado) return
+    const campo = marcado.matches('input, select, textarea') ? marcado : marcado.querySelector<HTMLElement>('input, select, textarea')
+    campo?.focus()
+  }, 0)
 }
 
 export function EntradaMonto({
@@ -80,12 +96,14 @@ export function EntradaMonto({
   alCambiar,
   invalido,
   placeholder = '0.00',
+  'aria-describedby': describedBy,
 }: {
   id: string
   valor: string
   alCambiar: (v: string) => void
   invalido?: boolean
   placeholder?: string
+  'aria-describedby'?: string
 }) {
   return (
     <div className="relative">
@@ -100,6 +118,7 @@ export function EntradaMonto({
         value={valor}
         onChange={(e) => alCambiar(e.target.value)}
         aria-invalid={invalido || undefined}
+        aria-describedby={describedBy}
         className={`${claseEntrada} cifras pl-8 text-lg`}
       />
     </div>
@@ -113,15 +132,17 @@ export function Opciones<T extends string>({
   opciones,
   valor,
   alCambiar,
+  invalido,
 }: {
   nombre: string
   etiqueta: string
   opciones: readonly { valor: T; texto: string }[]
   valor: T | null
   alCambiar: (v: T) => void
+  invalido?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={etiqueta} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={etiqueta} aria-invalid={invalido || undefined} className="flex flex-wrap gap-2">
       {opciones.map((o) => {
         const elegido = valor === o.valor
         return (

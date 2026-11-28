@@ -81,6 +81,12 @@ export function Panel() {
     if (caja.sesionInvalida) salir()
   }, [caja.sesionInvalida, salir])
 
+  const reintentarContenido = (error: Error) => {
+    // Un trozo de código que no se descargó queda marcado como fallido en el navegador: hay que recargar la página.
+    if (/dynamically imported|importing a module|failed to fetch|loading chunk|load failed/i.test(error.message)) window.location.reload()
+    else setIntentoContenido((n) => n + 1)
+  }
+
   const personas = useMemo(() => (datos ? personasDe(datos.movimientos) : []), [datos])
   const porRevisar = datos ? datos.movimientos.filter((m) => m.revisar && !m.anulado).length : 0
   const actualizado = panel.dataUpdatedAt ? new Date(panel.dataUpdatedAt) : null
@@ -128,7 +134,7 @@ export function Panel() {
             {panel.isError && caja.enLinea && <Aviso tono="error">No se pudieron actualizar los datos. {explicarErrorServidor(panel.error.message)}</Aviso>}
           </div>
         )}
-        <ErrorBoundary mensaje="No se pudo mostrar el panel. Revisa el internet e intenta de nuevo." alReintentar={() => setIntentoContenido((n) => n + 1)}>
+        <ErrorBoundary mensaje="No se pudo mostrar el panel. Revisa el internet e intenta de nuevo." alReintentar={reintentarContenido}>
           <Suspense
             fallback={
               <p className="py-24 text-center text-ink-2" role="status">

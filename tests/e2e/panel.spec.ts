@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { movimientoDePrueba, simularSupabase } from './simulador'
+import { haceDias, hoyEnBar, movimientoDePrueba, simularSupabase } from './simulador'
 
 const esMovil = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const llamadasA = <T extends { fn: string }>(estado: { llamadas: T[] }, fn: string) => estado.llamadas.filter((l) => l.fn === fn)
@@ -151,6 +151,11 @@ test('sin internet guarda en el equipo y luego envía una sola vez', async ({ pa
   await context.setOffline(false)
   await expect(registrar.getByText('Por enviar', { exact: true })).toHaveCount(0, { timeout: 15_000 })
   expect(llamadasA(sim, 'registrar_movimientos')).toHaveLength(1)
+
+  // La sincronización automática también refresca el panel (antes esperaba hasta 30 s).
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  await expect(page.locator('#resumen')).toContainText('$251.68', { timeout: 10_000 })
+  expect(llamadasA(sim, 'panel_publico').length).toBeGreaterThan(1)
 })
 
 test('cierre de caja: si no cuadra pide una nota', async ({ page }) => {
@@ -188,6 +193,8 @@ test('con sesión se puede anular (con clave de administración)', async ({ page
   await expect(fila).toContainText('Anulado por Efrén')
   await expect(page.locator('#resumen')).toContainText('$286.68')
   expect(llamadasA(sim, 'anular_movimiento').at(-1)?.cuerpo).toMatchObject({ p_movimiento_id: 3 })
+  // El aviso se apaga solo (antes se quedaba para siempre).
+  await expect(page.getByText(/Movimiento anulado/)).toBeHidden({ timeout: 15_000 })
 })
 
 test('cerrar sesión: los números siguen a la vista y registrar vuelve a pedir la clave', async ({ page }) => {
@@ -245,4 +252,170 @@ test('en la hoja de filtros el periodo elegido queda marcado', async ({ page }) 
   const hoja = page.getByRole('dialog', { name: 'Filtros' })
   await hoja.getByText('6 meses', { exact: true }).click()
   await expect(hoja.getByRole('radio', { name: '6 meses' })).toBeChecked()
+})
+
+test('si la clave queda bloqueada un rato, la sesión se conserva y lo registrado se envía después', async ({ page }) => {
+  const sim = await simularSupabase(page)
+  const registrar = await abrirRegistro(page)
+  sim.bloqueado = true
+  await registrar.getByLabel('Monto vendido').fill('10')
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  await page.getByRole('dialog', { name: '¿Guardar esta venta?' }).getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(registrar.getByText(/La clave está bloqueada un rato/)).toBeVisible()
+  await expect(registrar.getByText('Por enviar', { exact: true })).toBeVisible() // no se perdió
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  await expect(page.getByTitle('Registrando como Viviana')).toBeVisible() // la sesión sigue
+
+  sim.bloqueado = false
+  await page.getByRole('button', { name: /por enviar/ }).click()
+  await expect(page.getByRole('button', { name: /por enviar/ })).toHaveCount(0, { timeout: 15_000 })
+  expect(sim.movimientos.some((m) => m.monto === 10 && m.id >= 100)).toBe(true)
+})
+
+test('con una clave rechazada de verdad sí se pide entrar de nuevo', async ({ page }) => {
+  const sim = await simularSupabase(page)
+  const registrar = await abrirRegistro(page)
+  await registrar.getByLabel('Monto vendido').fill('10')
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  const confirmar = page.getByRole('dialog', { name: '¿Guardar esta venta?' })
+  await expect(confirmar).toBeVisible()
+  sim.clave = 'cambiada'
+  await confirmar.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByTitle('Registrando como Viviana')).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Registrar' })).toHaveCount(0)
+})
+
+test('Escape mientras se anula no deja el diálogo desincronizado', async ({ page }) => {
+  await simularSupabase(page, { retrasoAnularMs: 1500 })
+  const registrar = await abrirRegistro(page)
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  const historial = page.locator('#historial')
+  const fila = (texto: string) => (esMovil(page) ? historial.locator('li', { hasText: texto }) : historial.locator('tr', { hasText: texto }))
+
+  await fila('Factura 123').getByRole('button', { name: /Anular/ }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Anular movimiento' })
+  await dialogo.getByLabel('Motivo').fill('Registrado dos veces')
+  await dialogo.getByLabel('Tu nombre').fill('Efrén')
+  await dialogo.getByLabel('Clave de administración').fill('admin-123')
+  await dialogo.getByRole('button', { name: 'Anular movimiento' }).click()
+  await expect(dialogo.getByRole('button', { name: 'Anulando…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialogo).toBeVisible() // mientras envía no se cierra
+  await expect(page.getByText(/Movimiento anulado/)).toBeVisible()
+
+  // y el botón Anular de otro movimiento vuelve a abrir el diálogo
+  await fila('Yaque').getByRole('button', { name: /Anular/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Anular movimiento' })).toBeVisible()
+})
+
+test('la fecha del formulario vuelve a ser hoy cada vez que se abre', async ({ page }) => {
+  await simularSupabase(page)
+  const registrar = await abrirRegistro(page)
+  await registrar.getByLabel('Fecha').fill('2026-10-01')
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await expect(registrar.getByLabel('Fecha')).toHaveValue(hoyEnBar())
+})
+
+test('un año tecleado a medias en "Desde" no congela el panel', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  await expect(page.locator('#historial')).toContainText('Factura 123')
+  const filtros = await abrirFiltros(page)
+  await filtros.getByRole('radiogroup', { name: 'Periodo' }).getByText('Fechas', { exact: true }).click()
+  await filtros.getByLabel('Desde').fill('0002-05-01')
+  await filtros.getByLabel('Desde').fill('2000-01-01')
+  if (esMovil(page)) await filtros.getByRole('button', { name: 'Ver resultados' }).click()
+  await expect(page.locator('#resumen')).toContainText('$241.68')
+  await expect(page.locator('#historial')).toContainText('Factura 123')
+  // Los dos campos de fecha no dejan cruzarse.
+  const f2 = await abrirFiltros(page)
+  await expect(f2.getByLabel('Desde')).toHaveAttribute('min', '2000-01-01')
+  await expect(f2.getByLabel('Hasta')).toHaveAttribute('min', '2000-01-01')
+})
+
+test('si el contenido no se descarga, avisa y deja reintentar', async ({ page }) => {
+  await simularSupabase(page)
+  let fallar = true
+  await page.route(/\/assets\/Contenido-[^/]*\.js/, (route) => (fallar ? route.abort() : route.continue()))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
+  fallar = false
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.locator('#resumen')).toContainText('$241.68')
+})
+
+test('una copia guardada con otra forma, o una sesión dañada, no rompen la pantalla', async ({ page }) => {
+  await simularSupabase(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('caja-bar:panel', JSON.stringify({ datos: { ok: true, caja: {} }, en: Date.now() }))
+    localStorage.setItem('caja-bar:sesion', JSON.stringify({ nombre: 7 }))
+  })
+  await page.goto('/')
+  await expect(page.locator('#resumen')).toContainText('$241.68')
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Registra en la caja' })).toBeVisible() // la sesión dañada no cuenta
+})
+
+test('"Mostrar más" del historial vuelve a la primera página al buscar', async ({ page }) => {
+  const gastos = Array.from({ length: 60 }, (_, i) => movimientoDePrueba(i + 1, haceDias(1 + (i % 20)), 5, 1 + i, { descripcion: `Gasto ${i + 1}` }))
+  await simularSupabase(page, { movimientos: gastos })
+  await page.goto('/')
+  const historial = page.locator('#historial')
+  const filas = historial.locator('p:visible', { hasText: /^Gasto \d+$/ })
+  await expect(filas).toHaveCount(40)
+  await historial.getByRole('button', { name: /^Mostrar \d+ más$/ }).click()
+  await expect(filas).toHaveCount(60)
+  await historial.getByRole('searchbox').fill('Compras')
+  await historial.getByRole('searchbox').fill('')
+  await expect(filas).toHaveCount(40)
+})
+
+test('accesibilidad: título de la página, botones "Anular" distinguibles y gráficos sin capa de teclado', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Caja del Bar' })).toBeVisible()
+  await expect(page.locator('#resumen')).toContainText('$241.68')
+  await expect(page.locator('.recharts-surface')).not.toHaveCount(0)
+  await expect(page.locator('.recharts-surface[tabindex]')).toHaveCount(0) // sin accessibilityLayer dentro de role="img"
+
+  const registrar = await abrirRegistro(page)
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  const botones = page.locator('#historial').getByRole('button', { name: /^Anular / })
+  const nombres = await botones.evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => e.getAttribute('aria-label')))
+  expect(nombres.length).toBeGreaterThan(1)
+  expect(new Set(nombres).size).toBe(nombres.length) // cada uno dice cuál movimiento anula
+  expect(nombres.some((n) => /Compras \(factura\) de \$45\.00/.test(n ?? ''))).toBe(true)
+})
+
+test('al enviar con errores el foco va al primer campo inválido y el error queda unido al campo', async ({ page }) => {
+  await simularSupabase(page)
+  const registrar = await abrirRegistro(page)
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  const monto = registrar.getByLabel('Monto vendido')
+  await expect(monto).toBeFocused()
+  await expect(monto).toHaveAttribute('aria-invalid', 'true')
+  await expect(monto).toHaveAttribute('aria-describedby', 'monto-mensaje')
+  await expect(registrar.locator('#monto-mensaje')).toContainText('Escribe el monto')
+})
+
+test('el cliente de Supabase no usa Auth: sin sesión guardada, sin bloqueos de pestañas ni renovaciones', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __locks: number }
+    w.__locks = 0
+    const locks = navigator.locks
+    if (locks) {
+      const original = locks.request.bind(locks)
+      locks.request = ((...args: unknown[]) => {
+        w.__locks += 1
+        return (original as (...a: unknown[]) => unknown)(...args)
+      }) as typeof locks.request
+    }
+  })
+  const sim = await simularSupabase(page)
+  await page.goto('/')
+  await expect(page.locator('#resumen')).toContainText('$241.68')
+  expect(await page.evaluate(() => (window as unknown as { __locks: number }).__locks)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sb-')))).toEqual([])
+  expect(sim.llamadas.every((l) => !l.fn.startsWith('auth'))).toBe(true)
 })

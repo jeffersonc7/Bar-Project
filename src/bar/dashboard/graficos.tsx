@@ -153,7 +153,7 @@ export function GraficoSaldo({ puntos, fondo, colores }: { puntos: PuntoSaldo[];
   const escala = escalaConMinimo(Math.min(0, ...puntos.map((p) => p.saldo)), Math.max(fondo ?? 0, ...puntos.map((p) => p.saldo)))
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <AreaChart data={datos} margin={{ top: 16, right: 12, bottom: 0, left: 0 }}>
+      <AreaChart accessibilityLayer={false} data={datos} margin={{ top: 16, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis
           dataKey="t"
@@ -204,7 +204,7 @@ export function GraficoFlujo({ datos, colores }: { datos: FlujoMensual[]; colore
   const escala = escalaLimpia(Math.max(0, ...datos.flatMap((d) => [d.ingresos, d.gastos])))
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={2} barCategoryGap="28%">
+      <BarChart accessibilityLayer={false} data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barGap={2} barCategoryGap="28%">
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis dataKey="mes" tickFormatter={mesCorto} tick={ejeTexto(colores)} stroke={colores.eje} tickLine={false} />
         <YAxis
@@ -239,7 +239,7 @@ export function GraficoGastosPorMes({
   const escala = escalaLimpia(Math.max(0, ...datos.map((fila) => series.reduce((s, serie) => s + Number(fila[serie.llave] ?? 0), 0))))
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barCategoryGap="28%">
+      <BarChart accessibilityLayer={false} data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barCategoryGap="28%">
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis dataKey="mes" tickFormatter={mesCorto} tick={ejeTexto(colores)} stroke={colores.eje} tickLine={false} />
         <YAxis
@@ -280,7 +280,7 @@ export function GraficoVentasSemana({ datos, colores }: { datos: VentaSemanal[];
   const escala = escalaLimpia(Math.max(0, ...datos.map((d) => d.total)))
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barCategoryGap="20%">
+      <BarChart accessibilityLayer={false} data={datos} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barCategoryGap="20%">
         <CartesianGrid vertical={false} stroke={colores.grid} />
         <XAxis dataKey="semana" tickFormatter={fechaCorta} tick={ejeTexto(colores)} stroke={colores.eje} tickLine={false} minTickGap={24} />
         <YAxis

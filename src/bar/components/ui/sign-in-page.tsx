@@ -41,7 +41,12 @@ export function PantallaIngreso({
         <div className="flex flex-col px-5 pt-4 pb-10 sm:px-10 lg:py-8">
           <button
             type="button"
-            onClick={alCerrar}
+            onClick={() => {
+              // Se cierra el <dialog> antes de avisar: si el panel lo desmonta abierto, el navegador deja la página inerte.
+              const d = ref.current
+              if (d?.open) d.close()
+              else alCerrar()
+            }}
             className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full pr-3 pl-1 text-sm font-medium text-ink-2 transition-colors duration-200 hover:text-ink"
           >
             <ArrowLeft className="size-[18px]" aria-hidden="true" /> Volver al panel

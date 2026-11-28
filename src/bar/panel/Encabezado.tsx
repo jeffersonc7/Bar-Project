@@ -45,7 +45,7 @@ export function Encabezado({
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-10">
-        <p className="font-serif text-[1.4rem] leading-none tracking-tight">Caja del Bar</p>
+        <h1 className="font-serif text-[1.4rem] leading-none tracking-tight">Caja del Bar</h1>
 
         <p className="hidden items-center gap-1.5 text-sm text-muted md:flex" role="status">
           {!estado.enLinea ? (

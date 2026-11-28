@@ -6,7 +6,7 @@ interface Props {
   /** Texto del aviso (qué dejó de funcionar). */
   mensaje: string
   /** Qué hacer al pulsar "Reintentar" (p. ej. volver a pedir el trozo de código que falló). Después se vuelve a dibujar. */
-  alReintentar?: () => void
+  alReintentar?: (error: Error) => void
   /** Pantalla completa (error de toda la app) o dentro de la página. */
   pantallaCompleta?: boolean
 }
@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, Estado> {
   }
 
   private reintentar = () => {
-    this.props.alReintentar?.()
+    if (this.state.error) this.props.alReintentar?.(this.state.error)
     this.setState({ error: null })
   }
 

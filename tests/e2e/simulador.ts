@@ -85,7 +85,16 @@ export interface Llamada {
 
 export async function simularSupabase(
   page: Page,
-  opciones: { clave?: string; claveAdmin?: string; movimientos?: ReturnType<typeof movimientoDePrueba>[]; apiCaida?: boolean } = {},
+  opciones: {
+    clave?: string
+    claveAdmin?: string
+    movimientos?: ReturnType<typeof movimientoDePrueba>[]
+    apiCaida?: boolean
+    /** Milisegundos que tarda en responder anular_movimiento (para probar cerrar el diálogo a mitad). */
+    retrasoAnularMs?: number
+    /** Milisegundos que tarda en responder panel_publico (red lenta). */
+    retrasoPanelMs?: number
+  } = {},
 ) {
   const estado = {
     clave: opciones.clave ?? '1234',
@@ -94,6 +103,8 @@ export async function simularSupabase(
     llamadas: [] as Llamada[],
     vistos: new Set<string>(),
     cierres: [] as Record<string, unknown>[],
+    /** true: las RPC con clave del bar responden "bloqueado" (demasiados intentos fallidos). */
+    bloqueado: false,
   }
   const caja = () => r2(estado.movimientos.filter((m) => !m.anulado).reduce((s, m) => s + m.monto_caja, 0))
   const error = (codigo: string, mensaje: string, extra = {}) => ({ ok: false, codigo, mensaje, ...extra })
@@ -113,12 +124,14 @@ export async function simularSupabase(
 
     if (fn === 'obtener_categorias') return responder(route, CATEGORIAS)
     if (fn === 'anular_movimiento') {
+      if (opciones.retrasoAnularMs) await new Promise((resolver) => setTimeout(resolver, opciones.retrasoAnularMs))
       if (cuerpo.p_clave_admin !== estado.claveAdmin) return responder(route, error('clave_invalida', 'Clave incorrecta.'))
       const m = estado.movimientos.find((x) => x.id === cuerpo.p_movimiento_id)!
       Object.assign(m, { anulado: true, motivo_anulacion: cuerpo.p_motivo, anulado_por: cuerpo.p_anulado_por, anulado_en: new Date().toISOString(), monto_caja: 0 })
       return responder(route, { ok: true, id: m.id, efectivo_en_caja: caja() })
     }
     if (fn === 'panel_publico') {
+      if (opciones.retrasoPanelMs) await new Promise((resolver) => setTimeout(resolver, opciones.retrasoPanelMs))
       return responder(route, {
         ok: true,
         hoy: hoyEnBar(),
@@ -129,6 +142,7 @@ export async function simularSupabase(
       })
     }
 
+    if (estado.bloqueado) return responder(route, error('bloqueado', 'Demasiados intentos con clave incorrecta. Intenta más tarde.'))
     if (cuerpo.p_clave !== estado.clave) return responder(route, error('clave_invalida', 'Clave incorrecta.'))
 
     if (fn === 'resumen_caja') {
