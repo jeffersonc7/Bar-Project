@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { CircleCheck, Clock, Info, TriangleAlert, WifiOff } from 'lucide-react'
 
 /* ---------- Íconos (Lucide; decorativos: van junto a un texto que los explica) ---------- */
@@ -170,11 +170,14 @@ export function Dialogo({
   alCerrar,
   tituloVisible = true,
   pie,
+  bloqueado = false,
   children,
 }: {
   abierto: boolean
   titulo: string
   alCerrar: () => void
+  /** true mientras se envía: Escape no cierra (si el navegador lo cierra igual, se vuelve a abrir). */
+  bloqueado?: boolean
   /** false: el título solo lo leen los lectores de pantalla (el contenido trae su propia cabecera). */
   tituloVisible?: boolean
   /** Botones fijos abajo, fuera de la zona que se desplaza. */
@@ -182,6 +185,7 @@ export function Dialogo({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const idTitulo = useId()
 
   useEffect(() => {
     const d = ref.current
@@ -193,16 +197,22 @@ export function Dialogo({
   return (
     <dialog
       ref={ref}
-      onClose={(e) => {
-        if (e.target === e.currentTarget) alCerrar()
+      onCancel={(e) => {
+        if (bloqueado) e.preventDefault()
       }}
-      aria-labelledby="dialogo-titulo"
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return
+        // Algunos navegadores cierran igual con Escape: se reabre para que el estado no quede desincronizado.
+        if (bloqueado && abierto) e.currentTarget.showModal()
+        else alCerrar()
+      }}
+      aria-labelledby={idTitulo}
       className="sube m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-sheet p-0 text-ink shadow-2xl backdrop:bg-stone-950/40 backdrop:backdrop-blur-[2px] open:flex open:flex-col sm:m-auto sm:max-w-lg sm:rounded-3xl"
     >
       {abierto && (
         <>
           <div className={`min-h-0 flex-1 overflow-y-auto px-5 pt-5 ${pie ? 'pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'}`}>
-            <h2 id="dialogo-titulo" className={tituloVisible ? 'font-serif text-2xl font-medium' : 'sr-only'}>
+            <h2 id={idTitulo} className={tituloVisible ? 'font-serif text-2xl font-medium' : 'sr-only'}>
               {titulo}
             </h2>
             <div className={tituloVisible ? 'mt-4' : ''}>{children}</div>
@@ -222,11 +232,14 @@ export function Cajon({
   alCerrar,
   lado = 'derecha',
   className = '',
+  bloqueado = false,
   children,
 }: {
   abierto: boolean
   etiqueta: string
   alCerrar: () => void
+  /** true mientras se envía: Escape y el clic en el fondo no cierran. */
+  bloqueado?: boolean
   lado?: 'derecha' | 'izquierda'
   className?: string
   children: ReactNode
@@ -243,13 +256,18 @@ export function Cajon({
   return (
     <dialog
       ref={ref}
+      onCancel={(e) => {
+        if (bloqueado) e.preventDefault()
+      }}
       onClose={(e) => {
-        if (e.target === e.currentTarget) alCerrar()
+        if (e.target !== e.currentTarget) return
+        if (bloqueado && abierto) e.currentTarget.showModal()
+        else alCerrar()
       }}
       aria-label={etiqueta}
       onClick={(e) => {
         // Clic en el fondo oscuro (fuera del contenido) cierra el cajón.
-        if (e.target === e.currentTarget) alCerrar()
+        if (e.target === e.currentTarget && !bloqueado) alCerrar()
       }}
       className={`fixed inset-y-0 m-0 h-dvh max-h-none w-full p-0 shadow-2xl backdrop:bg-stone-950/40 backdrop:backdrop-blur-[2px] ${
         lado === 'derecha' ? 'desliza-izq right-0 left-auto max-w-lg' : 'desliza-der right-auto left-0 max-w-xs'

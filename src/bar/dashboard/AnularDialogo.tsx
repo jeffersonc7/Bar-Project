@@ -48,7 +48,7 @@ export function AnularDialogo({
   }
 
   return (
-    <Dialogo abierto={movimiento !== null} titulo="Anular movimiento" alCerrar={() => !enviando && alCerrar()}>
+    <Dialogo abierto={movimiento !== null} titulo="Anular movimiento" alCerrar={alCerrar} bloqueado={enviando}>
       {movimiento && (
         <form onSubmit={anular} noValidate className="space-y-4">
           <div className="rounded-xl border border-line px-4 py-3">

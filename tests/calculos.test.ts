@@ -4,11 +4,14 @@ import {
   gastosPorCategoria,
   gastosPorMes,
   lunesDe,
+  mesesDelRango,
   mesesEntre,
+  recortarDesde,
   rangoDe,
   resumenVentas,
   saldoDiario,
   saldoEnRango,
+  sumarMeses,
   totales,
   ventasPorSemana,
   ventasPorVendedor,
@@ -65,6 +68,29 @@ describe('periodos', () => {
     expect(mesesEntre('2025-11', '2026-02')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])
     expect(lunesDe('2026-02-21')).toBe('2026-02-16') // sábado -> lunes
     expect(lunesDe('2026-02-16')).toBe('2026-02-16')
+  })
+})
+
+describe('fechas raras no congelan los gráficos', () => {
+  it('sumarMeses rellena el año a 4 dígitos', () => {
+    expect(sumarMeses('0002-05', 1)).toBe('0002-06')
+    expect(sumarMeses('0999-12', 1)).toBe('1000-01')
+    expect(sumarMeses('2026-12', 1)).toBe('2027-01')
+    expect(sumarMeses('2026-01', -1)).toBe('2025-12')
+  })
+
+  it('recortarDesde lleva el inicio a la primera fecha con movimientos', () => {
+    expect(recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, cuaderno)).toEqual({ desde: '2026-02-01', hasta: '2026-10-27' })
+    expect(recortarDesde({ desde: '2026-02-10', hasta: '2026-10-27' }, cuaderno)).toEqual({ desde: '2026-02-10', hasta: '2026-10-27' })
+    expect(recortarDesde({ desde: null, hasta: '2026-10-27' }, cuaderno).desde).toBeNull()
+    expect(recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, [])).toEqual({ desde: '2000-01-01', hasta: '2026-10-27' })
+  })
+
+  it('con "Desde" en el año 2000 y el rango recortado salen pocas filas, no miles', () => {
+    const r = recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, cuaderno)
+    expect(ventasPorSemana(cuaderno, r).length).toBeLessThan(60)
+    expect(mesesDelRango(r, cuaderno).length).toBeLessThan(12)
+    expect(saldoEnRango(cuaderno, r).length).toBeLessThan(10)
   })
 })
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { CATEGORIA_VENTA, PERSONAS } from '../lib/config'
+import { CATEGORIA_VENTA, FECHA_MINIMA, MAX_GASTOS_POR_ENVIO, PERSONAS } from '../lib/config'
 import { dinero, fechaLarga, redondear } from '../lib/formato'
 import { nuevoId } from '../lib/ids'
 import type { Categoria } from '../lib/rpc'
@@ -31,6 +31,7 @@ function CampoFecha({ fecha, alCambiar, hoy, error }: { fecha: string; alCambiar
         <input
           id="fecha"
           type="date"
+          min={FECHA_MINIMA}
           max={hoy}
           value={fecha}
           onChange={(e) => alCambiar(e.target.value)}
@@ -200,6 +201,7 @@ export function FormGastos(p: PropsFormulario) {
 
     setErrores(nuevos)
     setErrorFecha(errFecha)
+    if (filas.length > MAX_GASTOS_POR_ENVIO) return
     if (errFecha || movimientos.length !== filas.length) return
     p.alRevisar({
       clase: 'movimientos',
@@ -268,9 +270,10 @@ export function FormGastos(p: PropsFormulario) {
       })}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Boton variante="secundario" onClick={() => setFilas((fs) => [...fs, filaVacia()])}>
+        <Boton variante="secundario" disabled={filas.length >= MAX_GASTOS_POR_ENVIO} onClick={() => setFilas((fs) => (fs.length >= MAX_GASTOS_POR_ENVIO ? fs : [...fs, filaVacia()]))}>
           Agregar otro gasto
         </Boton>
+        {filas.length >= MAX_GASTOS_POR_ENVIO && <p className="text-sm text-ink-2">Máximo {MAX_GASTOS_POR_ENVIO} gastos por envío: guarda estos y sigue con otro.</p>}
         {filas.length > 1 && (
           <p className="text-ink-2">
             Total <span className="cifras ml-1 font-semibold text-ink">{dinero(total)}</span>

@@ -65,8 +65,8 @@ export function escalaConMinimo(minimo: number, maximo: number, intervalos = 4):
   const potencia = 10 ** Math.floor(Math.log10(bruto))
   const paso = [1, 2, 2.5, 5, 10].map((f) => f * potencia).find((p) => p >= bruto) ?? 10 * potencia
   const inicio = Math.floor(minimo / paso + 1e-9) * paso
-  const tope = Math.ceil(alto / paso - 1e-9) * paso
-  const marcas = Array.from({ length: Math.round((tope - inicio) / paso) + 1 }, (_, i) => Math.round((inicio + i * paso) * 100) / 100)
+  const tope = Math.ceil(alto / paso - 1e-9) * paso || 0 // (|| 0: evita -0)
+  const marcas = Array.from({ length: Math.round((tope - inicio) / paso) + 1 }, (_, i) => (Math.round((inicio + i * paso) * 100) / 100) || 0)
   return { inicio, tope, marcas }
 }
 

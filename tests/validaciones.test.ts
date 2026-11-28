@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dinero, dineroEje, hoyEnBar } from '../src/bar/lib/formato'
+import { deLaHora, dinero, dineroConSigno, dineroEje, fechaValida, hoyEnBar } from '../src/bar/lib/formato'
 import { leerMonto, validarClaveBar, validarFecha, validarTexto } from '../src/bar/lib/validaciones'
 
 describe('leerMonto', () => {
@@ -43,6 +43,16 @@ describe('validaciones', () => {
     expect(validarFecha('2026-02-01', '2026-10-27')).toBeNull()
   })
 
+  it('fecha que no existe o es demasiado antigua', () => {
+    expect(validarFecha('2026-02-31', '2026-10-27')).not.toBeNull()
+    expect(validarFecha('0202-01-01', '2026-10-27')).not.toBeNull()
+    expect(validarFecha('1999-12-31', '2026-10-27')).not.toBeNull()
+    expect(validarFecha('2024-02-29', '2026-10-27')).toBeNull() // bisiesto
+    expect(validarFecha('2026-02-29', '2026-10-27')).not.toBeNull()
+    expect(fechaValida('2000-01-01')).toBe(true)
+    expect(fechaValida('2026-13-01')).toBe(false)
+  })
+
   it('clave del bar de 4 números', () => {
     expect(validarClaveBar('1234')).toBeNull()
     expect(validarClaveBar('123')).not.toBeNull()
@@ -62,6 +72,22 @@ describe('formato', () => {
     expect(dinero(-8)).toBe('−$8.00')
     expect(dineroEje(1500)).toBe('$1.5K')
     expect(dineroEje(250)).toBe('$250')
+  })
+
+  it('un resultado que se ve como $0.00 no lleva signo', () => {
+    expect(dinero(-0.004)).toBe('$0.00')
+    expect(dinero(-0)).toBe('$0.00')
+    expect(dinero(-0.005)).toBe('−$0.01')
+    expect(dineroConSigno(0.004)).toBe('$0.00')
+    expect(dineroConSigno(0.5)).toBe('+$0.50')
+    expect(dineroEje(-0.4)).toBe('$0')
+    expect(dineroEje(-250)).toBe('−$250')
+  })
+
+  it('"de las 14:05" y "de la 01:05"', () => {
+    expect(deLaHora(new Date('2026-10-27T19:05:00Z'))).toBe('de las 14:05') // 14:05 en Guayaquil
+    expect(deLaHora(new Date('2026-10-27T06:05:00Z'))).toBe('de la 01:05')
+    expect(deLaHora(new Date('2026-10-27T18:05:00Z'))).toBe('de las 13:05')
   })
 
   it('hoy en Ecuador (UTC−5)', () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ClipboardCheck, HandCoins, Landmark, Receipt, Wallet, X, type LucideIcon } from 'lucide-react'
 import { dinero, fechaCorta, fechaLarga, hoyEnBar, redondear } from '../lib/formato'
 import type { Envio } from '../offline/baseLocal'
@@ -51,6 +51,12 @@ export function RegistroPanel({
   const [aviso, setAviso] = useState<AvisoGuardado | null>(null)
   const [version, setVersion] = useState(0)
 
+  // Una PWA puede quedar abierta de un día a otro: al abrir el cajón la fecha vuelve a ser hoy.
+  // ("Hacer ese cierre" cambia la fecha con el cajón ya abierto, así que no se pisa.)
+  useEffect(() => {
+    if (abierto) setFecha(hoyEnBar())
+  }, [abierto])
+
   const actual = PESTANAS.find((t) => t.id === pestana) ?? PESTANAS[0]
   const cierrePendiente = caja.resumen?.cierre_pendiente ?? null
 
@@ -94,7 +100,7 @@ export function RegistroPanel({
   }
 
   return (
-    <Cajon abierto={abierto} etiqueta="Registrar" alCerrar={() => !guardando && alCerrar()} className="bg-white text-ink">
+    <Cajon abierto={abierto} etiqueta="Registrar" alCerrar={alCerrar} bloqueado={guardando} className="bg-white text-ink">
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-line px-5 py-3">
           <div className="min-w-0 flex-1">
@@ -123,7 +129,12 @@ export function RegistroPanel({
             </div>
           </dl>
 
-          {caja.problemaClave && <Aviso tono="error">{caja.problemaClave} Lo que está por enviar no se pierde.</Aviso>}
+          {caja.problemaClave && (
+            <Aviso tono={caja.bloqueada ? 'alerta' : 'error'}>
+              {caja.problemaClave}
+              {!caja.bloqueada && ' Lo que está por enviar no se pierde.'}
+            </Aviso>
+          )}
           {cierrePendiente && pestana !== 'cierre' && (
             <Aviso
               tono="alerta"

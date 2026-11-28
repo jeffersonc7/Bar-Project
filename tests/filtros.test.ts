@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Movimiento } from '../src/bar/dashboard/calculos'
-import { aplicarFiltros, cuantosFiltros, filtrosIniciales, personasDe, rangoAnterior, rangoDeFiltros, variacion } from '../src/bar/panel/filtros'
+import { alternarTipo, aplicarFiltros, cuantosFiltros, filtrosIniciales, personasDe, rangoAnterior, rangoDeFiltros, variacion } from '../src/bar/panel/filtros'
 
 const base = { descripcion: null, vendedor: null, registrado_por: 'Saidy', fuente: 'formulario', revisar: false, nota_revision: null, anulado: false, motivo_anulacion: null, anulado_por: null, anulado_en: null, creado_en: '' }
 const movs: Movimiento[] = [
@@ -49,5 +49,47 @@ describe('filtros de la barra lateral', () => {
 
   it('personas para el filtro: quien registró o vendió, sin el cuaderno', () => {
     expect(personasDe(movs)).toEqual(['Anahí', 'Saidy'])
+  })
+})
+
+describe('fechas escritas a mano', () => {
+  const personalizado = (desde: string, hasta: string) => ({ ...filtrosIniciales(hoy), periodo: 'personalizado' as const, desde, hasta })
+
+  it('un año a medio teclear (0002-05-01) no cuenta: "Desde" vuelve a "todo"', () => {
+    expect(rangoDeFiltros(personalizado('0002-05-01', hoy), hoy)).toEqual({ desde: null, hasta: hoy })
+    expect(rangoDeFiltros(personalizado('1999-12-31', hoy), hoy).desde).toBeNull()
+    expect(rangoDeFiltros(personalizado('2000-01-01', hoy), hoy).desde).toBe('2000-01-01')
+  })
+
+  it('un "Hasta" imposible vuelve a hoy', () => {
+    expect(rangoDeFiltros(personalizado('2026-10-01', '0002-05-01'), hoy).hasta).toBe(hoy)
+    expect(rangoDeFiltros(personalizado('2026-10-01', '2026-02-31'), hoy).hasta).toBe(hoy)
+  })
+})
+
+describe('quitar un tipo quita sus categorías', () => {
+  const cats = [
+    { id: 1, tipo: 'ingreso' as const },
+    { id: 5, tipo: 'gasto' as const },
+    { id: 6, tipo: 'gasto' as const },
+    { id: 11, tipo: 'transferencia' as const },
+  ]
+  const f = { ...filtrosIniciales(hoy), categorias: [1, 5, 6] }
+
+  it('al desmarcar Gastos se van las categorías de gasto elegidas', () => {
+    const r = alternarTipo(f, 'gasto', cats)
+    expect(r.tipos).toEqual(['ingreso', 'transferencia'])
+    expect(r.categorias).toEqual([1])
+  })
+
+  it('si no queda ninguna elegida, vuelve a "todas" (lista vacía)', () => {
+    expect(alternarTipo({ ...f, categorias: [5, 6] }, 'gasto', cats).categorias).toEqual([])
+  })
+
+  it('al volver a marcar un tipo no toca las categorías; sin tipos vuelven todos', () => {
+    const sinGastos = alternarTipo(f, 'gasto', cats)
+    expect(alternarTipo(sinGastos, 'gasto', cats).categorias).toEqual([1])
+    const solo = { ...f, tipos: ['gasto' as const], categorias: [] }
+    expect(alternarTipo(solo, 'gasto', cats).tipos).toEqual(['ingreso', 'gasto', 'transferencia'])
   })
 })

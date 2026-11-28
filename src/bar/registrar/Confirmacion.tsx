@@ -79,7 +79,7 @@ export function Confirmacion({
   alVolver: () => void
 }) {
   return (
-    <Dialogo abierto={borrador !== null} titulo={borrador?.titulo ?? ''} alCerrar={alVolver}>
+    <Dialogo abierto={borrador !== null} titulo={borrador?.titulo ?? ''} alCerrar={alVolver} bloqueado={guardando}>
       {borrador && (
         <>
           <Contenido borrador={borrador} />
