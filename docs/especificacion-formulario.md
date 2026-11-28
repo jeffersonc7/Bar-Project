@@ -42,7 +42,8 @@ Sin campo de método de pago.
 
 ### Validaciones
 
-- Fecha no futura. Monto > 0 y ≤ 2000 (aviso de posible punto decimal faltante).
+- Fecha no futura y no anterior al 01-ene-2026 (el cuaderno empieza el 01-feb-2026; una fecha de año 0001 dejaba el panel en blanco). Código `fecha_antigua`: "revisa el año". Además hay un CHECK en `movimientos` y `cierres_caja`. Monto > 0 y ≤ 2000 (aviso de posible punto decimal faltante).
+- Un lote (`lote_id`) que ya existe solo se puede reenviar completo; agregarle filas nuevas da `lote_invalido`.
 - Pantalla de confirmación antes de guardar.
 - Después de guardar, la fecha se mantiene para el siguiente registro.
 
@@ -67,7 +68,7 @@ Sin campo de método de pago.
    - agregar `lote_id uuid` (agrupa varios gastos de un envío)
    - agregar `id_cliente uuid unique` (evita duplicados al sincronizar)
 3. Eliminar `detalle_venta` y `perfiles` (y el trigger `crear_perfil`).
-4. Nueva tabla `cierres_caja` (id, fecha, contado, esperado, diferencia, registrado_por, creado_en).
+4. Nueva tabla `cierres_caja` (id, fecha, contado, esperado, diferencia, registrado_por, creado_en; después anulado, motivo_anulacion, anulado_por, anulado_en).
 5. Nueva tabla `ajustes` (clave, valor) con `fondo_caja = 150` y la clave del bar **guardada como hash**, nunca en texto plano.
 6. Vista `v_caja` con efectivo en caja y monto para transferir.
 7. Seguridad: como no hay login por persona, el formulario no escribe directo en las tablas. Usar una **función RPC** (`registrar_movimientos`) que verifique la clave del bar y luego inserte. RLS cerrado para el rol `anon` en lectura y escritura directa.
@@ -81,9 +82,21 @@ Sin campo de método de pago.
 
 ## Cierre de caja diario (acordado)
 
-- Se hace **un cierre por día**, al final de la jornada (`unique (fecha)` en `cierres_caja`).
-- El formulario avisa si el día anterior quedó sin cierre.
+- Se hace **un cierre ACTIVO por día**, al final de la jornada (índice único parcial por `fecha` donde `not anulado` en `cierres_caja`).
+- El formulario avisa si el día anterior quedó sin cierre activo.
 - Si la diferencia no es 0, pedir una nota de explicación antes de guardar.
+- **Anular un cierre** (decisión del usuario, 28-nov-2026): igual que los movimientos, un cierre no se borra; el admin lo anula con la RPC `anular_cierre(p_clave_admin, p_cierre_id, p_motivo, p_anulado_por)` (clave de administración y motivo obligatorio de 3 a 300 caracteres). Columnas `anulado`, `motivo_anulacion`, `anulado_por`, `anulado_en`. El cierre anulado se ve en el historial (`panel_publico` lo devuelve con `anulado = true`) pero no cuenta ni evita el aviso de cierre pendiente, y ese día se puede cerrar de nuevo. Un cierre no se edita ni se reactiva. Errores: `cierre_no_existe`, `ya_anulado`, `motivo_invalido`, `nombre_invalido` y los de clave.
+- Migración `20261128000000_endurecer_claves_y_cierres` (escrita, NO aplicada).
+
+## Limitador de claves (anti fuerza bruta)
+
+La clave del bar es de 4 dígitos (10 000 combinaciones), así que el limitador es la defensa principal (`privado.verificar_clave`, ámbitos `bar` y `admin` por separado):
+
+- 5 fallos seguidos bloquean 15 min; cada bloqueo seguido duplica la espera hasta 2 h (15, 30, 60, 120).
+- **Un acierto NO reinicia nada.** Los celulares sondean con la clave buena cada minuto; si un acierto borrara los fallos, un atacante intercalaría sus intentos con ese sondeo y nunca se bloquearía.
+- Los fallos caducan si pasan 2 h sin un fallo nuevo; el nivel escalonado se olvida tras 24 h sin bloqueos.
+- `privado.registro_intentos` guarda fallos y como mucho un acierto por hora, ámbito e IP; la IP sale solo de `cf-connecting-ip`, y `x-forwarded-for` se guarda aparte (`xff_no_confiable`, dato que el cliente puede falsificar). Se limpia a los 180 días.
+- Riesgo aceptado: el bloqueo es global; cualquiera puede bloquear el registro hasta 2 h (lo registrado queda en la cola sin internet).
 
 ## Decisiones tomadas
 

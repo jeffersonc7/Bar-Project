@@ -59,4 +59,6 @@ El flujo principal es:
 
 ## Estado
 
-Migraciones aplicadas (`cambios_formulario`, `dashboard_lectura`, `panel_caja`→`panel_publico`), histórico del cuaderno cargado (61 filas, caja $0.00), dashboard público + registrar con clave, con suites de pruebas. Data API activa y registro público de cuentas cerrado. Falta: fijar las claves (`npm run clave`) y publicar con HTTPS (ver `docs/puesta-en-marcha.md`).
+Migraciones aplicadas (`cambios_formulario`, `dashboard_lectura`, `panel_caja`→`panel_publico`, `vigilancia_claves`: figura aplicada en `list_migrations` del 9-nov), histórico del cuaderno cargado (61 filas, caja $0.00), dashboard público + registrar con clave, con suites de pruebas. Data API activa y registro público de cuentas cerrado. Falta: fijar las claves (`npm run clave`) y publicar con HTTPS (ver `docs/puesta-en-marcha.md`).
+
+Migración escrita y **NO aplicada** (proyecto hibernado; pide confirmación del usuario): `data/migrations/20261128000000_endurecer_claves_y_cierres.sql` (auditoría de seguridad 28-nov: el acierto de clave ya no reinicia el limitador, fecha mínima 2026, registro de intentos acotado, cierres anulables con la RPC `anular_cierre`, restos del login por correo fuera, `fecha_antigua` y `lote_invalido`). Trae `tests/sql/rpc_pruebas.sql` actualizado (65 pruebas; probado solo en una réplica PGlite local) y `database.types.ts` escrito a mano. Paso manual pendiente: quitar `movimientos` y `cierres_caja` de la publicación Realtime (el hook lo bloquea). Pasos en `docs/puesta-en-marcha.md` sección 6.

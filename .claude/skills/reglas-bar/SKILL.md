@@ -12,6 +12,6 @@ Fuente completa: `docs/especificacion-formulario.md`. Resumen de lo que no se ro
 5. Nadie borra movimientos: se anulan por RPC con clave de admin y motivo obligatorio.
 6. El cliente no escribe en tablas: solo RPC que verifica la clave del bar (hash en `ajustes`). `anon` sin acceso directo a tablas. Leer el panel es público (`panel_publico`, decisión del usuario 27-oct-2026); registrar y anular piden clave.
 7. Offline: IndexedDB + `id_cliente` UUID único para que un reenvío no duplique.
-8. Un cierre de caja por día (`unique (fecha)`); si hay diferencia, nota obligatoria.
+8. Un cierre de caja ACTIVO por día (índice único parcial por `fecha` donde no está anulado); si hay diferencia, nota obligatoria. Un cierre se anula con la RPC `anular_cierre` (clave de admin y motivo), no se borra; el anulado se ve en el historial pero no cuenta.
 9. Moneda USD; todo es efectivo; sin método de pago.
 10. Decidido: Refrigerio es una sola categoría; hay una sola clave de admin (hash en `ajustes`).

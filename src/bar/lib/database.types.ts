@@ -61,6 +61,9 @@ export type Database = {
       }
       cierres_caja: {
         Row: {
+          anulado: boolean
+          anulado_en: string | null
+          anulado_por: string | null
           contado: number
           creado_en: string
           diferencia: number | null
@@ -68,10 +71,14 @@ export type Database = {
           fecha: string
           id: number
           id_cliente: string | null
+          motivo_anulacion: string | null
           nota: string | null
           registrado_por: string
         }
         Insert: {
+          anulado?: boolean
+          anulado_en?: string | null
+          anulado_por?: string | null
           contado: number
           creado_en?: string
           diferencia?: number | null
@@ -79,10 +86,14 @@ export type Database = {
           fecha: string
           id?: never
           id_cliente?: string | null
+          motivo_anulacion?: string | null
           nota?: string | null
           registrado_por: string
         }
         Update: {
+          anulado?: boolean
+          anulado_en?: string | null
+          anulado_por?: string | null
           contado?: number
           creado_en?: string
           diferencia?: number | null
@@ -90,6 +101,7 @@ export type Database = {
           fecha?: string
           id?: never
           id_cliente?: string | null
+          motivo_anulacion?: string | null
           nota?: string | null
           registrado_por?: string
         }
@@ -211,6 +223,15 @@ export type Database = {
       }
     }
     Functions: {
+      anular_cierre: {
+        Args: {
+          p_anulado_por: string
+          p_cierre_id: number
+          p_clave_admin: string
+          p_motivo: string
+        }
+        Returns: Json
+      }
       anular_movimiento: {
         Args: {
           p_anulado_por: string
