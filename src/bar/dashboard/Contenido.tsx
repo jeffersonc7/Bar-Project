@@ -4,7 +4,7 @@ import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../l
 import type { Panel } from '../lib/rpc'
 import { aplicarFiltros, rangoAnterior, rangoDeFiltros, textoRango, variacion, type Filtros } from '../panel/filtros'
 import { Aviso, Boton, IconoAlerta, IconoOk } from '../ui'
-import { AnularDialogo } from './AnularDialogo'
+import { AnularDialogo, type Anulable } from './AnularDialogo'
 import {
   flujoPorMes,
   gastosMasGrandes,
@@ -12,6 +12,7 @@ import {
   gastosPorMes,
   mesesDelRango,
   recortarDesde,
+  resumenCierres,
   resumenVentas,
   saldoEnRango,
   SIN_VENDEDOR,
@@ -20,7 +21,6 @@ import {
   ventasPorSemana,
   ventasPorVendedor,
   type Cierre,
-  type Movimiento,
 } from './calculos'
 import { colorDeCategoria, type ColoresGrafico } from './colores'
 import { BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
@@ -120,6 +120,7 @@ function Indicador({
 }
 
 function ResultadoCierre({ c }: { c: Cierre }) {
+  if (c.anulado) return <span className="text-muted">Anulado</span>
   if (c.diferencia === 0) {
     return (
       <span className="flex items-center justify-end gap-1.5">
@@ -162,15 +163,15 @@ export default memo(function Contenido({
   /** Avisa qué sección se está viendo (para marcarla en la navegación). */
   alVerSeccion?: (id: string) => void
 }) {
-  const [aAnular, setAAnular] = useState<Movimiento | null>(null)
-  const [avisoAnulado, setAvisoAnulado] = useState(false)
+  const [aAnular, setAAnular] = useState<Anulable | null>(null)
+  const [avisoAnulado, setAvisoAnulado] = useState<Anulable['tipo'] | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
   const rango = useMemo(() => rangoDeFiltros(filtros, hoy), [filtros, hoy])
 
   // El aviso de "anulado" se apaga solo (antes se quedaba para siempre).
   useEffect(() => {
     if (!avisoAnulado) return
-    const t = window.setTimeout(() => setAvisoAnulado(false), 8000)
+    const t = window.setTimeout(() => setAvisoAnulado(null), 8000)
     return () => window.clearTimeout(t)
   }, [avisoAnulado])
 
@@ -228,7 +229,9 @@ export default memo(function Contenido({
   const seriesGasto = c.categoriasGasto.map((cat) => ({ llave: `c${cat.id}`, nombre: cat.nombre, color: colorDeCategoria(cat.id, c.categoriasGasto, colores) }))
   const conGastos = new Set(c.porCategoria.map((g) => g.categoria_id))
   const sinDatos = c.filtrados.length === 0
-  const descuadrados = c.cierres.filter((ci) => ci.diferencia !== 0).length
+  // Los cierres anulados se ven en la lista pero no cuentan (ni como cuadrados ni como descuadrados).
+  const cierres = resumenCierres(c.cierres)
+  const descuadrados = cierres.descuadrados
 
   // Lo que conviene mirar para decidir, a partir de los datos filtrados.
   const consejos: ReactNode[] = []
@@ -246,9 +249,10 @@ export default memo(function Contenido({
   return (
     <div ref={raiz} className="space-y-14 sm:space-y-16">
       <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} principal>
-        {(avisoAnulado || (sinDatos && c.ultima)) && (
+        {(avisoAnulado !== null || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
-            {avisoAnulado && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
+            {avisoAnulado === 'movimiento' && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
+            {avisoAnulado === 'cierre' && <Aviso tono="ok">Cierre anulado. Ya no cuenta como cierre de ese día: se puede registrar otro.</Aviso>}
             {sinDatos && c.ultima && (
               <Aviso
                 tono="info"
@@ -460,18 +464,33 @@ export default memo(function Contenido({
               <p className="text-ink-2">No hubo transferencias al banco con estos filtros.</p>
             )}
           </Caja>
-          <Caja titulo="Cierres de caja" detalle={c.cierres.length ? `Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : undefined}>
+          <Caja
+            titulo="Cierres de caja"
+            detalle={c.cierres.length ? (cierres.activos ? `Cuadró ${cierres.cuadraron} de ${cierres.activos}.` : 'Todos los cierres de este periodo están anulados.') : undefined}
+          >
             {c.cierres.length ? (
               <ul className="divide-y divide-line">
                 {c.cierres.map((ci) => (
                   <li key={ci.id} className="flex items-start justify-between gap-4 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="font-medium">{fechaLarga(ci.fecha)}</p>
-                      <p className="text-ink-2">
+                      <p className={`font-medium ${ci.anulado ? 'text-muted line-through' : ''}`}>{fechaLarga(ci.fecha)}</p>
+                      <p className={ci.anulado ? 'text-muted' : 'text-ink-2'}>
                         Contado {dinero(ci.contado)}, esperado {dinero(ci.esperado)}
                       </p>
                       {ci.nota && <p className="text-ink-2">{ci.nota}</p>}
                       <p className="text-xs text-muted">{ci.registrado_por}</p>
+                      {ci.anulado && (
+                        <p className="mt-1 text-ink-2">
+                          <span className="font-semibold text-ink">Anulado</span>
+                          {ci.anulado_por && ` por ${ci.anulado_por}`}
+                          {ci.motivo_anulacion && `: ${ci.motivo_anulacion}`}
+                        </p>
+                      )}
+                      {puedeAnular && !ci.anulado && (
+                        <Boton variante="texto" className="mt-1 text-sm" aria-label={`Anular el cierre de caja del ${fechaLarga(ci.fecha)}`} onClick={() => setAAnular({ tipo: 'cierre', cierre: ci })}>
+                          Anular
+                        </Boton>
+                      )}
                     </div>
                     <div className="shrink-0 font-semibold">
                       <ResultadoCierre c={ci} />
@@ -487,15 +506,15 @@ export default memo(function Contenido({
       </Seccion>
 
       <Seccion id="historial" titulo="Historial" descripcion="Todos los movimientos con estos filtros. Para corregir un error, se anula el movimiento y se registra de nuevo.">
-        <Historial movimientos={c.filtrados} reiniciarAl={filtros} puedeAnular={puedeAnular} alAnular={setAAnular} />
+        <Historial movimientos={c.filtrados} reiniciarAl={filtros} puedeAnular={puedeAnular} alAnular={(m) => setAAnular({ tipo: 'movimiento', movimiento: m })} />
       </Seccion>
 
       <AnularDialogo
-        movimiento={aAnular}
+        anulable={aAnular}
         alCerrar={() => setAAnular(null)}
-        alAnular={() => {
+        alAnular={(tipo) => {
           setAAnular(null)
-          setAvisoAnulado(true)
+          setAvisoAnulado(tipo)
           alAnulado()
         }}
       />

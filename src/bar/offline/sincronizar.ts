@@ -5,6 +5,7 @@ import {
   claveRechazada,
   ErrorDeConexion,
   esProblemaDeClave,
+  mensajeDeError,
   type CierreOk,
   type RegistroOk,
   type RespuestaError,
@@ -86,5 +87,5 @@ function explicar(r: RespuestaError): string {
   if (r.codigo === 'transferencia_excede_caja' && r.efectivo_en_caja !== undefined) {
     return `${r.mensaje} En caja hay ${dinero(Number(r.efectivo_en_caja))}.`
   }
-  return r.mensaje
+  return mensajeDeError(r)
 }

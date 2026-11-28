@@ -43,6 +43,11 @@ export interface Cierre {
   diferencia: number
   nota: string | null
   registrado_por: string
+  /** Ausentes en una base sin la actualización de cierres anulables: se leen como "no anulado". */
+  anulado?: boolean
+  motivo_anulacion?: string | null
+  anulado_por?: string | null
+  anulado_en?: string | null
 }
 
 export type Periodo = '3m' | '6m' | '12m' | 'todo'
@@ -265,6 +270,21 @@ export function saldoEnRango(movs: Movimiento[], r: Rango): PuntoSaldo[] {
   const ultimo = puntos[puntos.length - 1]
   if (ultimo && ultimo.fecha < r.hasta) puntos = [...puntos, { fecha: r.hasta, saldo: ultimo.saldo }]
   return puntos
+}
+
+/* ---------- Cierres de caja ---------- */
+
+export interface ResumenCierres {
+  /** Cierres activos (los anulados no cuentan). */
+  activos: number
+  cuadraron: number
+  descuadrados: number
+}
+
+export function resumenCierres(cierres: Cierre[]): ResumenCierres {
+  const activos = cierres.filter((c) => !c.anulado)
+  const descuadrados = activos.filter((c) => c.diferencia !== 0).length
+  return { activos: activos.length, cuadraron: activos.length - descuadrados, descuadrados }
 }
 
 /* ---------- Ventas ---------- */

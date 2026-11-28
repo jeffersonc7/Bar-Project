@@ -66,6 +66,12 @@ export interface AnulacionOk {
   efectivo_en_caja: number
 }
 
+export interface AnulacionCierreOk {
+  ok: true
+  id: number
+  fecha: string
+}
+
 /** Lo que viaja al servidor por cada movimiento (registrar_movimientos.p_movimientos). */
 export interface MovimientoEnvio {
   id_cliente: string
@@ -79,8 +85,36 @@ export interface MovimientoEnvio {
 /** Sin internet o servidor caído: el envío se reintenta más tarde. */
 export class ErrorDeConexion extends Error {}
 
+export const MENSAJE_FALTA_ACTUALIZACION = 'Falta aplicar la actualización de la base de datos; avisa a quien administra.'
+
+/** PostgREST no encuentra la función (PGRST202 / 404): la app es más nueva que la base. */
+export function esFuncionAusente(mensaje: string): boolean {
+  return /PGRST202|could not find the function/i.test(mensaje)
+}
+
+/** Mensaje para quien registra, según el código de error del servidor (los nuevos incluidos). */
+export function mensajeDeError(r: RespuestaError): string {
+  switch (r.codigo) {
+    case 'fecha_antigua':
+      return 'La fecha es demasiado antigua: revisa el año.'
+    case 'lote_invalido':
+      return 'Ese envío ya existía y no se le pueden agregar filas. Vuelve a registrarlo como uno nuevo.'
+    case 'cierre_no_existe':
+      return 'Ese cierre ya no existe. Actualiza el panel.'
+    case 'cierre_existente':
+      return 'Ese día ya tiene cierre de caja. Si hay que corregirlo, anula el anterior desde el panel y registra el nuevo.'
+    case 'ya_anulado':
+      return 'Ya estaba anulado. Actualiza el panel.'
+    default:
+      return r.mensaje
+  }
+}
+
 /** Traduce errores técnicos del servidor a un mensaje que diga qué hacer. */
 export function explicarErrorServidor(mensaje: string): string {
+  // PGRST202 = la función no existe en el servidor (la base aún no tiene la actualización). Va antes que
+  // "schema cache": su texto también lo menciona.
+  if (esFuncionAusente(mensaje)) return MENSAJE_FALTA_ACTUALIZACION
   if (/schema cache|PGRST002/i.test(mensaje)) {
     return 'El servidor de datos no está activo: en Supabase falta activar la Data API (ver docs/puesta-en-marcha.md, paso 1).'
   }
@@ -237,4 +271,23 @@ export async function anularMovimiento(
     p_anulado_por: anuladoPor,
   })
   return respuesta<AnulacionOk>(data, error)
+}
+
+export async function anularCierre(
+  claveAdmin: string,
+  cierreId: number,
+  motivo: string,
+  anuladoPor: string,
+): Promise<AnulacionCierreOk | RespuestaError> {
+  const { data, error } = await supabase.rpc('anular_cierre', {
+    p_clave_admin: claveAdmin,
+    p_cierre_id: cierreId,
+    p_motivo: motivo,
+    p_anulado_por: anuladoPor,
+  })
+  // Antes de aplicar la migración la función no existe: se dice qué hacer en vez de "no se pudo conectar".
+  if (error && esFuncionAusente(`${error.code ?? ''} ${error.message}`)) {
+    return { ok: false, codigo: 'falta_actualizacion', mensaje: MENSAJE_FALTA_ACTUALIZACION }
+  }
+  return respuesta<AnulacionCierreOk>(data, error)
 }

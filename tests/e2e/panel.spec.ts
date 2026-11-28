@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { haceDias, hoyEnBar, movimientoDePrueba, simularSupabase } from './simulador'
+import { cierreDePrueba, haceDias, hoyEnBar, movimientoDePrueba, simularSupabase } from './simulador'
 
 const esMovil = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const llamadasA = <T extends { fn: string }>(estado: { llamadas: T[] }, fn: string) => estado.llamadas.filter((l) => l.fn === fn)
@@ -446,4 +446,62 @@ test('sin nada por enviar no se consulta con la clave cada minuto; con pendiente
   const intentos = llamadasA(sim, 'registrar_movimientos').length
   await page.clock.fastForward(65_000)
   await expect.poll(() => llamadasA(sim, 'registrar_movimientos').length).toBeGreaterThan(intentos)
+})
+
+test('cierres de caja: con sesión se anula (clave de administración y motivo) y se puede registrar otro ese día; sin sesión no hay "Anular"', async ({ page }) => {
+  const sim = await simularSupabase(page, { cierres: [cierreDePrueba(1, hoyEnBar(), 241.68, 241.68)] })
+  await page.goto('/')
+  const banco = page.locator('#banco')
+  await expect(banco).toContainText('Cuadró 1 de 1')
+  await expect(banco.getByRole('button', { name: /Anular el cierre/ })).toHaveCount(0) // anular es modificar: pide sesión
+
+  await entrarARegistrar(page)
+  const registrar = page.getByRole('dialog', { name: 'Registrar' })
+  await registrar.getByRole('button', { name: 'Cierre' }).click()
+  await registrar.getByLabel('Efectivo contado').fill('241.68')
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  await page.getByRole('dialog', { name: '¿Guardar el cierre de caja?' }).getByRole('button', { name: 'Guardar', exact: true }).click()
+  // Un cierre ACTIVO por día: el servidor lo rechaza y la app explica qué hacer.
+  await expect(registrar.getByText(/Ese día ya tiene cierre de caja/).first()).toBeVisible()
+  await registrar.getByRole('button', { name: 'Descartar' }).click()
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+
+  await banco.getByRole('button', { name: /^Anular el cierre de caja del / }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Anular cierre de caja' })
+  await dialogo.getByLabel('Motivo').fill('Se contó mal')
+  await dialogo.getByLabel('Tu nombre').fill('Efrén')
+  await dialogo.getByLabel('Clave de administración').fill('mal')
+  await dialogo.getByRole('button', { name: 'Anular cierre' }).click()
+  await expect(dialogo.getByText(/Clave incorrecta/)).toBeVisible()
+  await dialogo.getByLabel('Clave de administración').fill('admin-123')
+  await dialogo.getByRole('button', { name: 'Anular cierre' }).click()
+  await expect(page.getByText(/Cierre anulado/)).toBeVisible()
+  await expect(banco).toContainText('Anulado por Efrén: Se contó mal')
+  await expect(banco).toContainText('Todos los cierres de este periodo están anulados')
+  await expect(banco).not.toContainText('Cuadró')
+  await expect(banco.getByRole('button', { name: /^Anular el cierre/ })).toHaveCount(0)
+  expect(llamadasA(sim, 'anular_cierre').at(-1)?.cuerpo).toMatchObject({ p_cierre_id: 1, p_motivo: 'Se contó mal', p_anulado_por: 'Efrén' })
+
+  // Ahora sí se puede registrar otro cierre ese día.
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await registrar.getByRole('button', { name: 'Cierre' }).click()
+  await registrar.getByLabel('Efectivo contado').fill('241.68')
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  await page.getByRole('dialog', { name: '¿Guardar el cierre de caja?' }).getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(registrar.getByText('Guardado. Ya está en el sistema.')).toBeVisible()
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  await expect(banco).toContainText('Cuadró 1 de 1', { timeout: 10_000 }) // el anulado no cuenta, el nuevo sí
+})
+
+test('cierres de caja: si la base aún no tiene la actualización, dice qué hacer en vez de "no se pudo conectar"', async ({ page }) => {
+  await simularSupabase(page, { cierres: [cierreDePrueba(1, hoyEnBar(), 241.68, 241.68)], sinAnularCierre: true })
+  const registrar = await abrirRegistro(page)
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  await page.locator('#banco').getByRole('button', { name: /^Anular el cierre de caja del / }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Anular cierre de caja' })
+  await dialogo.getByLabel('Motivo').fill('Se contó mal')
+  await dialogo.getByLabel('Tu nombre').fill('Efrén')
+  await dialogo.getByLabel('Clave de administración').fill('admin-123')
+  await dialogo.getByRole('button', { name: 'Anular cierre' }).click()
+  await expect(dialogo.getByText('Falta aplicar la actualización de la base de datos; avisa a quien administra.')).toBeVisible()
 })

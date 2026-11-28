@@ -78,6 +78,25 @@ export function datosIniciales() {
   ].map((m) => (m.id === 5 ? { ...m, monto: 0.01, monto_firmado: 0.01, monto_caja: 0.01 } : m))
 }
 
+/** Un cierre de caja como lo devuelve panel_publico (con los campos de anulación de la actualización). */
+export function cierreDePrueba(id: number, fecha: string, contado: number, esperado: number, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    fecha,
+    contado,
+    esperado,
+    diferencia: r2(contado - esperado),
+    nota: null as string | null,
+    registrado_por: 'Saidy',
+    id_cliente: `cierre-${id}`,
+    anulado: false,
+    motivo_anulacion: null as string | null,
+    anulado_por: null as string | null,
+    anulado_en: null as string | null,
+    ...extra,
+  }
+}
+
 export interface Llamada {
   fn: string
   cuerpo: Record<string, unknown>
@@ -92,6 +111,10 @@ export async function simularSupabase(
     apiCaida?: boolean
     /** Milisegundos que tarda en responder anular_movimiento (para probar cerrar el diálogo a mitad). */
     retrasoAnularMs?: number
+    /** Cierres de caja que ya existen al empezar. */
+    cierres?: ReturnType<typeof cierreDePrueba>[]
+    /** true: la base aún no tiene la actualización de cierres anulables (anular_cierre no existe: PGRST202). */
+    sinAnularCierre?: boolean
     /** Milisegundos que tarda en responder panel_publico (red lenta). */
     retrasoPanelMs?: number
   } = {},
@@ -102,7 +125,7 @@ export async function simularSupabase(
     movimientos: opciones.movimientos ?? datosIniciales(),
     llamadas: [] as Llamada[],
     vistos: new Set<string>(),
-    cierres: [] as Record<string, unknown>[],
+    cierres: (opciones.cierres ?? []) as Record<string, unknown>[],
     /** true: las RPC con clave del bar responden "bloqueado" (demasiados intentos fallidos). */
     bloqueado: false,
   }
@@ -129,6 +152,17 @@ export async function simularSupabase(
       const m = estado.movimientos.find((x) => x.id === cuerpo.p_movimiento_id)!
       Object.assign(m, { anulado: true, motivo_anulacion: cuerpo.p_motivo, anulado_por: cuerpo.p_anulado_por, anulado_en: new Date().toISOString(), monto_caja: 0 })
       return responder(route, { ok: true, id: m.id, efectivo_en_caja: caja() })
+    }
+    if (fn === 'anular_cierre') {
+      if (opciones.sinAnularCierre) {
+        return responder(route, { code: 'PGRST202', details: null, hint: null, message: 'Could not find the function public.anular_cierre(p_anulado_por, p_cierre_id, p_clave_admin, p_motivo) in the schema cache' }, 404)
+      }
+      if (cuerpo.p_clave_admin !== estado.claveAdmin) return responder(route, error('clave_invalida', 'Clave incorrecta.'))
+      const ci = estado.cierres.find((x) => x.id === cuerpo.p_cierre_id)
+      if (!ci) return responder(route, error('cierre_no_existe', 'El cierre no existe.'))
+      if (ci.anulado) return responder(route, error('ya_anulado', 'El cierre ya estaba anulado.'))
+      Object.assign(ci, { anulado: true, motivo_anulacion: cuerpo.p_motivo, anulado_por: cuerpo.p_anulado_por, anulado_en: new Date().toISOString() })
+      return responder(route, { ok: true, id: ci.id, fecha: ci.fecha })
     }
     if (fn === 'panel_publico') {
       if (opciones.retrasoPanelMs) await new Promise((resolver) => setTimeout(resolver, opciones.retrasoPanelMs))
@@ -187,11 +221,22 @@ export async function simularSupabase(
     }
 
     if (fn === 'registrar_cierre_caja') {
+      const previo = estado.cierres.find((x) => x.id_cliente === cuerpo.p_id_cliente)
+      if (previo) return responder(route, { ok: true, duplicado: true, fecha: previo.fecha, esperado: previo.esperado, diferencia: previo.diferencia, anulado: previo.anulado })
+      // Un cierre ACTIVO por día (los anulados no cuentan).
+      if (estado.cierres.some((x) => x.fecha === cuerpo.p_fecha && !x.anulado)) return responder(route, error('cierre_existente', 'Ese día ya tiene cierre de caja.'))
       const diferencia = r2(Number(cuerpo.p_contado) - caja())
       if (diferencia !== 0 && !cuerpo.p_nota) {
         return responder(route, error('nota_requerida', 'Hay diferencia: escribe una nota que la explique.', { esperado: caja(), diferencia }))
       }
-      estado.cierres.push({ id: estado.cierres.length + 1, fecha: cuerpo.p_fecha, contado: cuerpo.p_contado, esperado: caja(), diferencia, nota: cuerpo.p_nota ?? null, registrado_por: cuerpo.p_registrado_por })
+      estado.cierres.push(
+        cierreDePrueba(estado.cierres.length + 1, String(cuerpo.p_fecha), Number(cuerpo.p_contado), caja(), {
+          diferencia,
+          nota: (cuerpo.p_nota as string) ?? null,
+          registrado_por: String(cuerpo.p_registrado_por),
+          id_cliente: String(cuerpo.p_id_cliente),
+        }),
+      )
       return responder(route, { ok: true, duplicado: false, fecha: cuerpo.p_fecha, esperado: caja(), diferencia })
     }
 

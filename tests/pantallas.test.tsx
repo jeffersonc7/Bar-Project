@@ -148,6 +148,23 @@ describe('dashboard', () => {
     expect(d('Otro gasto', null)).toBeNull()
   })
 
+  it('cierres anulados: se ven con motivo, no cuentan en "Cuadró X de Y" y el "Anular" solo sale con sesión', () => {
+    const cierre = { registrado_por: 'Saidy', nota: null, esperado: 100, contado: 100, diferencia: 0 }
+    const cierres = [
+      { ...cierre, id: 1, fecha },
+      { ...cierre, id: 2, fecha, contado: 50, diferencia: -50, anulado: true, anulado_por: 'Efrén', motivo_anulacion: 'Se contó mal' },
+    ]
+    const conCierres = { ...props, panel: { ...panel, cierres } }
+    const sin = renderToString(<Contenido {...conCierres} />)
+    expect(sin).toContain('Cuadró 1 de 1.')
+    expect(sin).toContain('Se contó mal')
+    expect(sin).not.toContain('Anular el cierre')
+    expect(sin).not.toContain('no cuadraron') // el anulado no es un cierre descuadrado
+    expect(sin).not.toContain('no cuadró')
+    const con = renderToString(<Contenido {...conCierres} puedeAnular />)
+    expect(con.match(/aria-label="Anular el cierre de caja del/g)).toHaveLength(1) // solo el activo
+  })
+
   it('sin sesión se ven los datos pero no se puede anular', () => {
     const sin = renderToString(<Contenido {...props} />)
     expect(sin).not.toContain('>Anular<')

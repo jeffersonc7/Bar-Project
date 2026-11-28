@@ -1,18 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { dinero, fechaLarga } from '../lib/formato'
-import { anularMovimiento, ErrorDeConexion, mensajeDeClave, esProblemaDeClave } from '../lib/rpc'
+import { anularCierre, anularMovimiento, ErrorDeConexion, esFuncionAusente, esProblemaDeClave, mensajeDeClave, mensajeDeError, MENSAJE_FALTA_ACTUALIZACION } from '../lib/rpc'
 import { validarNombre } from '../lib/validaciones'
 import { Aviso, Boton, Campo, Dialogo, claseEntrada } from '../ui'
-import type { Movimiento } from './calculos'
+import type { Cierre, Movimiento } from './calculos'
+
+/** Lo que se puede anular: un movimiento o un cierre de caja (mismo flujo: clave de administración y motivo). */
+export type Anulable = { tipo: 'movimiento'; movimiento: Movimiento } | { tipo: 'cierre'; cierre: Cierre }
+
+const idDe = (a: Anulable | null) => (a ? (a.tipo === 'movimiento' ? a.movimiento.id : a.cierre.id) : null)
 
 export function AnularDialogo({
-  movimiento,
+  anulable,
   alCerrar,
   alAnular,
 }: {
-  movimiento: Movimiento | null
+  anulable: Anulable | null
   alCerrar: () => void
-  alAnular: () => void
+  /** Se llama tras anular; recibe qué se anuló. */
+  alAnular: (tipo: Anulable['tipo']) => void
 }) {
   const [motivo, setMotivo] = useState('')
   const [quien, setQuien] = useState('')
@@ -24,11 +30,11 @@ export function AnularDialogo({
     setMotivo('')
     setClave('')
     setError(null)
-  }, [movimiento?.id])
+  }, [anulable?.tipo, idDe(anulable)])
 
   async function anular(e: FormEvent) {
     e.preventDefault()
-    if (!movimiento) return
+    if (!anulable) return
     if (motivo.trim().length < 3) return setError('Escribe el motivo de la anulación.')
     const errNombre = validarNombre(quien)
     if (errNombre) return setError(`Tu nombre: ${errNombre.toLowerCase()}`)
@@ -37,31 +43,53 @@ export function AnularDialogo({
     setEnviando(true)
     setError(null)
     try {
-      const r = await anularMovimiento(clave, movimiento.id, motivo.trim(), quien.trim())
-      if (r.ok) alAnular()
-      else setError(esProblemaDeClave(r.codigo) ? mensajeDeClave(r) : r.mensaje)
+      const r =
+        anulable.tipo === 'movimiento'
+          ? await anularMovimiento(clave, anulable.movimiento.id, motivo.trim(), quien.trim())
+          : await anularCierre(clave, anulable.cierre.id, motivo.trim(), quien.trim())
+      if (r.ok) alAnular(anulable.tipo)
+      else setError(esProblemaDeClave(r.codigo) ? mensajeDeClave(r) : mensajeDeError(r))
     } catch (err) {
-      setError(err instanceof ErrorDeConexion ? 'No se pudo conectar. Revisa el internet e intenta de nuevo.' : 'Algo salió mal al anular.')
+      setError(
+        err instanceof ErrorDeConexion
+          ? esFuncionAusente(err.message)
+            ? MENSAJE_FALTA_ACTUALIZACION
+            : 'No se pudo conectar. Revisa el internet e intenta de nuevo.'
+          : 'Algo salió mal al anular.',
+      )
     } finally {
       setEnviando(false)
     }
   }
 
   return (
-    <Dialogo abierto={movimiento !== null} titulo="Anular movimiento" alCerrar={alCerrar} bloqueado={enviando}>
-      {movimiento && (
+    <Dialogo abierto={anulable !== null} titulo={anulable?.tipo === 'cierre' ? 'Anular cierre de caja' : 'Anular movimiento'} alCerrar={alCerrar} bloqueado={enviando}>
+      {anulable && (
         <form onSubmit={anular} noValidate className="space-y-4">
           <div className="rounded-xl border border-line px-4 py-3">
-            <p className="font-semibold">
-              {movimiento.categoria}: <span className="cifras">{dinero(movimiento.monto)}</span>
-            </p>
-            <p className="text-sm text-ink-2">
-              {fechaLarga(movimiento.fecha)}
-              {movimiento.descripcion ? `. ${movimiento.descripcion}` : ''}
-            </p>
+            {anulable.tipo === 'movimiento' ? (
+              <>
+                <p className="font-semibold">
+                  {anulable.movimiento.categoria}: <span className="cifras">{dinero(anulable.movimiento.monto)}</span>
+                </p>
+                <p className="text-sm text-ink-2">
+                  {fechaLarga(anulable.movimiento.fecha)}
+                  {anulable.movimiento.descripcion ? `. ${anulable.movimiento.descripcion}` : ''}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">Cierre de caja del {fechaLarga(anulable.cierre.fecha)}</p>
+                <p className="text-sm text-ink-2">
+                  Contado <span className="cifras">{dinero(anulable.cierre.contado)}</span>, esperado <span className="cifras">{dinero(anulable.cierre.esperado)}</span>
+                </p>
+              </>
+            )}
           </div>
           <p className="text-sm text-ink-2">
-            No se borra: queda en el historial marcado como anulado y deja de contar para la caja y los gráficos. No se puede deshacer.
+            {anulable.tipo === 'movimiento'
+              ? 'No se borra: queda en el historial marcado como anulado y deja de contar para la caja y los gráficos. No se puede deshacer.'
+              : 'No se borra: queda marcado como anulado y deja de contar como cierre de ese día, así que se puede registrar otro. No se puede deshacer.'}
           </p>
           <Campo etiqueta="Motivo" htmlFor="motivo">
             <textarea id="motivo" rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} className={claseEntrada} />
@@ -85,7 +113,7 @@ export function AnularDialogo({
               Cancelar
             </Boton>
             <Boton type="submit" variante="peligro" disabled={enviando}>
-              {enviando ? 'Anulando…' : 'Anular movimiento'}
+              {enviando ? 'Anulando…' : anulable.tipo === 'cierre' ? 'Anular cierre' : 'Anular movimiento'}
             </Boton>
           </div>
         </form>

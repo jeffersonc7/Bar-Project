@@ -9,6 +9,7 @@ import {
   primeraFecha,
   recortarDesde,
   rangoDe,
+  resumenCierres,
   resumenVentas,
   saldoDiario,
   saldoEnRango,
@@ -16,6 +17,7 @@ import {
   totales,
   ventasPorSemana,
   ventasPorVendedor,
+  type Cierre,
   type Movimiento,
 } from '../src/bar/dashboard/calculos'
 import { estimarCaja, netoPendiente, paraDepositar } from '../src/bar/registrar/caja'
@@ -175,6 +177,20 @@ describe('ventas', () => {
 
   it('resumen de ventas', () => {
     expect(resumenVentas(cuaderno)).toEqual({ total: 165.35, dias: 2, promedioPorDia: 82.68, mejorDia: { fecha: '2026-02-21', total: 92.9 } })
+  })
+})
+
+describe('cierres de caja', () => {
+  const cierre = (id: number, contado: number, extra: Partial<Cierre> = {}): Cierre => ({ id, fecha: `2026-10-0${id}`, contado, esperado: 100, diferencia: contado - 100, nota: null, registrado_por: 'Saidy', ...extra })
+
+  it('los anulados no cuentan como cuadrados ni como descuadrados', () => {
+    const r = resumenCierres([cierre(1, 100), cierre(2, 90, { nota: 'x' }), cierre(3, 100, { anulado: true }), cierre(4, 50, { anulado: true, motivo_anulacion: 'mal' })])
+    expect(r).toEqual({ activos: 2, cuadraron: 1, descuadrados: 1 })
+  })
+
+  it('sin el campo "anulado" (base sin la actualización) se leen como activos', () => {
+    expect(resumenCierres([cierre(1, 100), cierre(2, 100)])).toEqual({ activos: 2, cuadraron: 2, descuadrados: 0 })
+    expect(resumenCierres([])).toEqual({ activos: 0, cuadraron: 0, descuadrados: 0 })
   })
 })
 

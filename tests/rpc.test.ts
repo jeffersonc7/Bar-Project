@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nuevoId } from '../src/bar/lib/ids'
-import { claveRechazada, esProblemaDeClave, explicarErrorServidor, mensajeDeClave } from '../src/bar/lib/rpc'
+import { claveRechazada, esFuncionAusente, esProblemaDeClave, explicarErrorServidor, mensajeDeClave, mensajeDeError } from '../src/bar/lib/rpc'
 
 describe('rpc: clave y errores del servidor', () => {
   it('esProblemaDeClave reconoce los tres códigos de clave', () => {
@@ -29,6 +29,28 @@ describe('rpc: clave y errores del servidor', () => {
       expect(explicarErrorServidor(t)).toMatch(/No se pudo conectar/)
     }
     expect(explicarErrorServidor('duplicate key')).toBe('El servidor respondió con un error: duplicate key')
+  })
+})
+
+describe('rpc: códigos nuevos y base sin actualizar', () => {
+  const m = (codigo: string, mensaje = 'del servidor') => mensajeDeError({ ok: false, codigo, mensaje })
+
+  it('explica los códigos nuevos', () => {
+    expect(m('fecha_antigua')).toBe('La fecha es demasiado antigua: revisa el año.')
+    expect(m('lote_invalido')).toMatch(/Vuelve a registrarlo/)
+    expect(m('cierre_no_existe')).toMatch(/ya no existe/)
+    expect(m('cierre_existente')).toMatch(/ya tiene cierre/)
+    expect(m('otro_codigo', 'texto del servidor')).toBe('texto del servidor')
+  })
+
+  it('una función que no existe en el servidor (PGRST202) pide aplicar la actualización, no "schema cache"', () => {
+    const texto = 'Could not find the function public.anular_cierre(p_anulado_por, p_cierre_id) in the schema cache'
+    expect(esFuncionAusente(texto)).toBe(true)
+    expect(esFuncionAusente('PGRST202')).toBe(true)
+    expect(esFuncionAusente('Failed to fetch')).toBe(false)
+    expect(explicarErrorServidor(texto)).toBe('Falta aplicar la actualización de la base de datos; avisa a quien administra.')
+    // El error de verdad de "Data API apagada" sigue explicándose como antes.
+    expect(explicarErrorServidor('Could not query the database for the schema cache. Retrying.')).toMatch(/Data API/)
   })
 })
 
