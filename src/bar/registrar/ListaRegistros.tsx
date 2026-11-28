@@ -68,7 +68,7 @@ function Monto({ r }: { r: Renglon }) {
   if (r.tipo === 'cierre') return <span className="cifras font-semibold">{dinero(r.monto)}</span>
   const entra = r.tipo === 'ingreso'
   return (
-    <span className={`cifras font-semibold ${entra ? 'text-emerald-700' : 'text-salida'}`}>
+    <span className={`cifras font-semibold ${entra ? 'text-ok' : 'text-salida'}`}>
       {entra ? '+' : '−'}
       {dinero(r.monto)}
     </span>

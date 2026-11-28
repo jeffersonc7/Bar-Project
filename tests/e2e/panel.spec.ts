@@ -23,12 +23,12 @@ async function abrirRegistro(page: Page) {
   return registrar
 }
 
+/** Los filtros se abren desde el botón "Filtros" del dock (escritorio y celular) en una hoja/diálogo. */
 async function abrirFiltros(page: Page) {
-  if (esMovil(page)) {
-    await page.getByRole('button', { name: 'Filtros' }).click()
-    return page.getByRole('dialog', { name: 'Filtros' })
-  }
-  return page.getByRole('complementary', { name: 'Filtros' })
+  await page.getByRole('button', { name: 'Filtros' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Filtros' })
+  await expect(hoja).toBeVisible()
+  return hoja
 }
 
 test('abre directo con los números, sin login', async ({ page }) => {
@@ -62,13 +62,13 @@ test('los filtros funcionan sin entrar', async ({ page }) => {
   let filtros = await abrirFiltros(page)
   await filtros.getByRole('radiogroup', { name: 'Periodo' }).getByText('Todo', { exact: true }).click()
   await filtros.getByRole('switch', { name: 'Solo por revisar' }).click()
-  if (esMovil(page)) await filtros.getByRole('button', { name: 'Ver resultados' }).click()
+  await filtros.getByRole('button', { name: 'Ver resultados' }).click()
   await expect(page.locator('#historial')).toContainText('Nombre poco legible')
   await expect(page.locator('#historial')).not.toContainText('Factura 123')
 
   filtros = await abrirFiltros(page)
   await filtros.getByRole('button', { name: 'Limpiar' }).click()
-  if (esMovil(page)) await filtros.getByRole('button', { name: 'Ver resultados' }).click()
+  await filtros.getByRole('button', { name: 'Ver resultados' }).click()
   await expect(page.locator('#historial')).toContainText('Factura 123')
 })
 
@@ -204,4 +204,94 @@ test('si la Data API está apagada, explica qué hacer', async ({ page }) => {
   await simularSupabase(page, { apiCaida: true })
   await page.goto('/')
   await expect(page.getByText(/falta activar la Data API/).first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('en celulares chicos la página no se mueve hacia los lados, ni con la hoja de filtros abierta', async ({ page }) => {
+  await simularSupabase(page)
+  for (const ancho of [360, 390]) {
+    await page.setViewportSize({ width: ancho, height: 800 })
+    await page.goto('/')
+    await expect(page.locator('#resumen')).toContainText('$241.68')
+    await sinDesborde(page)
+    const hoja = await abrirFiltros(page)
+    await sinDesborde(page)
+    await hoja.getByRole('button', { name: 'Ver resultados' }).click()
+  }
+})
+
+test('el menú marca la sección que se está viendo', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  await expect(page.locator('#gastos')).toBeAttached() // el contenido se descarga aparte
+  const nav = page.getByRole('navigation', { name: 'Secciones' })
+  await expect(nav.getByRole('button', { name: 'Resumen' })).toHaveAttribute('aria-current', 'true')
+  const gastos = nav.getByRole('button', { name: 'Gastos' })
+  await gastos.click()
+  await expect(gastos).toHaveAttribute('aria-current', 'true')
+  await expect(nav.getByRole('button', { name: 'Resumen' })).not.toHaveAttribute('aria-current', 'true')
+  const ventas = nav.getByRole('button', { name: 'Ventas' })
+  await ventas.click()
+  await expect(ventas).toHaveAttribute('aria-current', 'true')
+})
+
+test('en la hoja de filtros el periodo elegido queda marcado', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  const hoja = await abrirFiltros(page)
+  await hoja.getByText('6 meses', { exact: true }).click()
+  await expect(hoja.getByRole('radio', { name: '6 meses' })).toBeChecked()
+})
+
+test('el gráfico de saldo marca desde dónde llevar al banco sin mostrar el fondo', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  const marco = page.locator('figure', { hasText: 'Efectivo en caja, día a día' })
+  await expect(marco).toContainText('Desde aquí conviene llevar al banco')
+  const linea = marco.locator('.recharts-reference-line')
+  await expect(linea).toHaveCount(1)
+  await expect(linea).not.toContainText('150') // la línea no lleva la cifra del fondo
+})
+
+test('los atajos del historial cambian los mismos filtros del panel', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  const historial = page.locator('#historial')
+  await expect(historial).toContainText('Factura 123')
+  await historial.getByRole('button', { name: 'Ingresos', exact: true }).click()
+  await expect(historial).not.toContainText('Factura 123')
+  await expect(historial).toContainText('Sra. Narcisa') // sin repetir la categoría (Entrega)
+
+  const filtros = await abrirFiltros(page)
+  await expect(filtros.getByRole('checkbox', { name: 'Gastos' })).not.toBeChecked()
+  await filtros.getByRole('button', { name: 'Ver resultados' }).click()
+
+  await historial.getByRole('button', { name: 'Todos', exact: true }).click()
+  await expect(historial).toContainText('Factura 123')
+})
+
+test('"Ver cuáles" lleva al historial con solo lo que está por revisar', async ({ page }) => {
+  await simularSupabase(page)
+  await page.goto('/')
+  await page.getByRole('radiogroup', { name: 'Periodo' }).getByText('Todo', { exact: true }).click()
+  await page.locator('#resumen').getByRole('button', { name: 'Ver cuáles' }).click()
+  const historial = page.locator('#historial')
+  await expect(historial).toContainText('Nombre poco legible')
+  await expect(historial).not.toContainText('Factura 123')
+  await expect(historial.getByRole('button', { name: /^Por revisar/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('el tema sigue al del teléfono hasta que la persona elige uno, y la elección se recuerda', async ({ page }) => {
+  await simularSupabase(page)
+  const html = page.locator('html')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  await expect(html).toHaveAttribute('data-tema', 'claro')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(html).toHaveAttribute('data-tema', 'oscuro') // sin elección, cambia con el teléfono
+
+  await page.getByRole('button', { name: 'Tema claro' }).click()
+  await expect(html).toHaveAttribute('data-tema', 'claro')
+  await page.reload()
+  await expect(html).toHaveAttribute('data-tema', 'claro') // se recuerda aunque el teléfono esté en oscuro
+  await expect(page.locator('#resumen')).toContainText('$241.68')
 })

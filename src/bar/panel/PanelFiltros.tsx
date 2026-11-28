@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { CategoriaBasica } from '../dashboard/calculos'
 import { colorDeCategoria, type ColoresGrafico } from '../dashboard/colores'
 import type { TipoCategoria } from '../lib/rpc'
@@ -16,25 +16,38 @@ export const PERIODOS: { valor: PeriodoFiltro; texto: string }[] = [
 const TIPOS: { valor: TipoCategoria; texto: string; color: (c: ColoresGrafico) => string }[] = [
   { valor: 'ingreso', texto: 'Ingresos', color: (c) => c.ingreso },
   { valor: 'gasto', texto: 'Gastos', color: (c) => c.gasto },
-  { valor: 'transferencia', texto: 'Transferencias al banco', color: () => '#a8a29e' },
+  { valor: 'transferencia', texto: 'Transferencias al banco', color: (c) => c.texto },
 ]
 
 const alternar = <T,>(lista: T[], valor: T) => (lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor])
 
-/** Chips de periodo (fila superior en el celular y primer grupo de los filtros). */
+/**
+ * Periodo como fila de teclas (la elegida queda hundida). En el celular ocupa todo el ancho y reparte las
+ * opciones (a 360 px, con anchos propios, se salía 1 px). Con `conFechas` (dentro de los filtros) se
+ * dibuja como teclas sueltas que bajan de línea y añade "Fechas".
+ */
 export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtros: Filtros; alCambiar: (f: Filtros) => void; conFechas?: boolean }) {
+  // Un nombre por instancia: el periodo se dibuja en varios sitios (cabecera, página del celular y hoja
+  // de filtros) y con el mismo name un grupo le quitaba la marca al otro.
+  const nombre = useId()
   return (
-    <div role="radiogroup" aria-label="Periodo" className={`flex gap-1.5 ${conFechas ? 'flex-wrap' : 'shrink-0'}`}>
+    <div role="radiogroup" aria-label="Periodo" className={conFechas ? 'flex flex-wrap gap-1.5' : 'barra flex w-full gap-1 rounded-xl p-1 lg:w-fit'}>
       {PERIODOS.filter((p) => conFechas || p.valor !== 'personalizado').map((p) => {
         const elegido = filtros.periodo === p.valor
         return (
           <label
             key={p.valor}
-            className={`relative inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
-              elegido ? 'bg-accion font-medium text-on-accion' : 'bg-suave text-ink hover:bg-emerald-50'
+            className={`relative inline-flex min-h-10 items-center justify-center rounded-lg font-mono text-[13px] font-bold tracking-wide whitespace-nowrap uppercase transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foco ${
+              conFechas ? 'shrink-0 px-3.5' : 'min-w-0 flex-1 px-1.5 lg:flex-none lg:px-3.5'
+            } ${
+              elegido
+                ? 'bg-accion text-on-accion shadow-[inset_0_2px_0_rgba(0,0,0,0.25)]'
+                : conFechas
+                  ? 'border border-line bg-sheet text-ink hover:bg-suave-2'
+                  : 'text-ink-2 hover:bg-suave-2 hover:text-ink'
             }`}
           >
-            <input type="radio" name={`periodo-${conFechas ? 'completo' : 'corto'}`} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
+            <input type="radio" name={nombre} className="sr-only" checked={elegido} onChange={() => alCambiar({ ...filtros, periodo: p.valor })} />
             {p.texto}
           </label>
         )
@@ -46,7 +59,7 @@ export function ChipsPeriodo({ filtros, alCambiar, conFechas = false }: { filtro
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0 space-y-2.5">
-      <legend className="mb-3 text-sm font-medium text-ink">{titulo}</legend>
+      <legend className="mb-3 font-mono text-[13px] font-bold tracking-[0.12em] text-ink uppercase">{titulo}</legend>
       {children}
     </fieldset>
   )
@@ -65,9 +78,9 @@ function Interruptor({ etiqueta, detalle, activo, alCambiar }: { etiqueta: strin
         aria-checked={activo}
         aria-label={etiqueta}
         onClick={() => alCambiar(!activo)}
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${activo ? 'bg-emerald-600' : 'bg-stone-300'}`}
+        className={`relative h-6 w-10 shrink-0 rounded-full border border-line transition-colors ${activo ? 'bg-acento' : 'bg-suave-2'}`}
       >
-        <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200 ${activo ? 'translate-x-4' : ''}`} />
+        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full shadow transition-transform ${activo ? 'translate-x-4 bg-on-acento' : 'bg-ink'}`} />
       </button>
     </div>
   )
@@ -123,7 +136,7 @@ export function PanelFiltros({
                 const tipos = alternar(filtros.tipos, t.valor)
                 cambiar({ tipos: tipos.length ? tipos : [...TODOS_LOS_TIPOS] })
               }}
-              className="size-4 accent-emerald-700"
+              className="size-4 accent-acento"
             />
             <span className="size-2.5 rounded-full" style={{ background: t.color(colores) }} aria-hidden="true" />
             {t.texto}
@@ -143,11 +156,11 @@ export function PanelFiltros({
                   const siguiente = alternar(base, c.id)
                   cambiar({ categorias: siguiente.length === visibles.length || siguiente.length === 0 ? [] : siguiente })
                 }}
-                className="size-4 shrink-0 accent-emerald-700"
+                className="size-4 shrink-0 accent-acento"
               />
               <span
                 className="size-2.5 shrink-0 rounded-full"
-                style={{ background: c.tipo === 'gasto' ? colorDeCategoria(c.id, categoriasGasto, colores) : c.tipo === 'ingreso' ? colores.ingreso : '#a8a29e' }}
+                style={{ background: c.tipo === 'gasto' ? colorDeCategoria(c.id, categoriasGasto, colores) : c.tipo === 'ingreso' ? colores.ingreso : colores.texto }}
                 aria-hidden="true"
               />
               <span className="truncate" title={c.nombre}>

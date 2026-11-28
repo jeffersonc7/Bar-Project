@@ -1,68 +1,174 @@
 @import "tailwindcss";
 
 /*
- * Tema blanco, sobrio: interfaz en blanco y negro, color solo para los datos.
- * Títulos en serif editorial (Newsreader); interfaz y cifras en IBM Plex Sans.
+ * Propuesta "Ticket de caja" (rama experimental): la identidad de una caja registradora de barrio.
+ * Claro = ticket térmico (papel blanco cálido sobre el mostrador). Oscuro = la barra de noche
+ * (casi negro cálido, luz de tungsteno ámbar, los tickets se invierten).
+ * Todo el color sale de estos tokens; el tema se cambia con data-tema en <html> (ver lib/tema.ts).
  */
+
+/*
+ * Fuentes autoalojadas, solo el subconjunto latino (el español cabe entero): el service worker no
+ * precachea cirílico, griego ni vietnamita. Overpass y Overpass Mono vienen de Highway Gothic, la letra
+ * de las señales de carretera (hecha para leerse de lejos y con mala luz). Las dos tienen el cero
+ * LIMPIO: un cero con barra o con punto parece un número tachado ("anulado") en la pantalla chica.
+ */
+@font-face {
+  font-family: "Overpass Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("../../node_modules/@fontsource-variable/overpass-mono/files/overpass-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Overpass Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2") format("woff2-variations");
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
+  --color-sheet-solido: var(--sheet-solido);
   --color-suave: var(--suave);
+  --color-suave-2: var(--suave-2);
   --color-grid: var(--grid);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-pen: var(--pen);
-  --color-pen-soft: var(--pen-soft);
-  --color-on-pen: var(--on-pen);
+  --color-line: var(--line);
+  --color-margen: var(--margen);
+  --color-foco: var(--foco);
+  --color-pen: var(--acento);
+  --color-pen-soft: var(--acento-suave);
+  --color-on-pen: var(--on-acento);
   --color-accion: var(--accion);
   --color-on-accion: var(--on-accion);
   --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-on-acento: var(--on-acento);
+  --color-ingreso: var(--ingreso);
+  --color-ingreso-suave: var(--ingreso-suave);
   --color-salida: var(--salida);
   --color-salida-suave: var(--salida-suave);
-  --color-margen: var(--margen);
-  --color-line: var(--line);
-  --color-ok: var(--ok);
+  --color-on-salida: var(--on-salida);
   --color-alerta: var(--alerta);
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --color-alerta-suave: var(--alerta-suave);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --font-sans: "Overpass Variable", "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Overpass Variable", "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Overpass Mono Variable", "Overpass Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Movimiento: una sola curva corta (la caja responde al toque, no "flota"). */
+  --ease-bar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-:root {
+/* ---------- Claro: ticket térmico sobre el mostrador (por defecto si el teléfono está en claro) ---------- */
+:root,
+:root[data-tema="claro"] {
   color-scheme: light;
-  --paper: #ffffff;
-  --sheet: #ffffff;
-  --suave: #f4f4f2;
-  --grid: #efeeec;
-  --ink: #1c1917;
-  --ink-2: #57534e;
-  --muted: #78716c;
-  --pen: #047857;
-  --pen-soft: #ecfdf5;
-  --on-pen: #ffffff;
-  --accion: #047857;
-  --on-accion: #ffffff;
-  --acento: #047857;
-  --salida: #b91c1c;
-  --salida-suave: #fef2f2;
-  --margen: #e7e5e4;
-  --line: #e7e5e4;
-  --ok: #15803d;
-  --alerta: #b45309;
+  --fondo: #e6e0d3;
+  --paper: #e6e0d3;
+  --sheet: #fffdf8;
+  --sheet-solido: #fffdf8;
+  --suave: rgba(29, 26, 22, 0.06);
+  --suave-2: rgba(29, 26, 22, 0.11);
+  --grid: rgba(29, 26, 22, 0.1);
+  --ink: #1d1a16;
+  --ink-2: #4a4339;
+  --muted: #675e51;
+  --line: rgba(29, 26, 22, 0.16);
+  --margen: rgba(29, 26, 22, 0.35);
+  /* Tecla principal: tinta negra sobre papel. Resaltador amarillo para el total y lo que conviene hacer. */
+  --accion: #1d1a16;
+  --on-accion: #fffdf8;
+  --acento: #ffd84d;
+  --acento-texto: #7a4a00;
+  --acento-suave: rgba(255, 216, 77, 0.35);
+  --on-acento: #1d1a16;
+  --ingreso: #1d5fa3;
+  --ingreso-suave: rgba(29, 95, 163, 0.1);
+  --salida: #a93524;
+  --salida-suave: rgba(169, 53, 36, 0.1);
+  --on-salida: #fffdf8;
+  --alerta: #7d5200;
+  --alerta-suave: rgba(190, 125, 0, 0.14);
+  --ok: #2a6e45;
+  --ok-suave: rgba(42, 110, 69, 0.11);
+  --foco: #1d1a16;
+  --luz: transparent;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 150ms;
+  --medio: 220ms;
+}
+
+/* ---------- Oscuro: la barra de noche ---------- */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #13110e;
+  --paper: #13110e;
+  --sheet: #1e1a16;
+  --sheet-solido: #1e1a16;
+  --suave: rgba(243, 235, 221, 0.07);
+  --suave-2: rgba(243, 235, 221, 0.13);
+  --grid: rgba(243, 235, 221, 0.09);
+  --ink: #f3ebdd;
+  --ink-2: #cfc4b2;
+  --muted: #a69a87;
+  --line: rgba(243, 235, 221, 0.14);
+  --margen: rgba(243, 235, 221, 0.3);
+  --accion: #f5b04a;
+  --on-accion: #1a1208;
+  --acento: #f5b04a;
+  --acento-texto: #f5b04a;
+  --acento-suave: rgba(245, 176, 74, 0.16);
+  --on-acento: #1a1208;
+  --ingreso: #9cc8f5;
+  --ingreso-suave: rgba(156, 200, 245, 0.13);
+  --salida: #ff9a85;
+  --salida-suave: rgba(255, 154, 133, 0.13);
+  --on-salida: #2a0f0a;
+  --alerta: #ffcf7a;
+  --alerta-suave: rgba(255, 207, 122, 0.13);
+  --ok: #8fd6a8;
+  --ok-suave: rgba(143, 214, 168, 0.13);
+  --foco: #f5b04a;
+  /* Luz de tungsteno: un halo cálido y quieto arriba de la página (degradado barato, sin blur). */
+  --luz: radial-gradient(ellipse 90% 55% at 50% -12%, rgba(245, 176, 74, 0.16), transparent 70%);
 }
 
 html {
-  background: var(--paper);
+  background: var(--fondo);
 }
 
 body {
   margin: 0;
-  background: var(--paper);
+  min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--luz);
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--acento);
+  color: var(--on-acento);
 }
 
 /* Todo lo que se puede tocar muestra la mano (Tailwind v4 deja el cursor por defecto en botones). */
@@ -83,45 +189,92 @@ textarea {
   touch-action: manipulation;
 }
 
-/* Lista con columna de fecha a la izquierda (separada por una línea fina). */
-.hoja {
-  position: relative;
-  background: var(--sheet);
-}
-.hoja::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3.25rem;
-  width: 1px;
-  background: var(--margen);
-  pointer-events: none;
-}
-
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
+/* Cifras de dinero: monoespaciada con números tabulares (alinean en columna, como en un ticket). */
 .cifras {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
-/* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
-.sin-barra {
-  scrollbar-width: none;
-}
-.sin-barra::-webkit-scrollbar {
-  display: none;
+/* Los ejes de los gráficos también en la letra del ticket. */
+.recharts-cartesian-axis-tick text,
+.recharts-reference-line text {
+  font-family: var(--font-mono);
 }
 
+@layer components {
+  /*
+   * Ticket: papel con borde dentado arriba y abajo. Es una máscara (dos degradados cónicos), sin
+   * imágenes ni sombras: se dibuja una vez y no cuesta al hacer scroll en el celular.
+   */
+  .ticket {
+    --diente: 6px;
+    background: var(--sheet);
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--diente) * 2) 51% repeat-x;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--diente) * 2) 51% repeat-x;
+  }
+
+  /* Superficie lisa (teclas, barra de secciones, dock, diálogos): papel con un filo fino. */
+  .barra {
+    background: var(--sheet-solido);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 var(--line), 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Línea de puntos guía entre el concepto y el monto ("Entró ........ $366.67"). */
+  .guia {
+    flex: 1 1 auto;
+    min-width: 1rem;
+    align-self: flex-end;
+    margin-bottom: 0.32em;
+    border-bottom: 2px dotted var(--margen);
+  }
+
+  /* Corte del ticket: renglón de guiones. */
+  .corte {
+    border-top: 1.5px dashed var(--margen);
+  }
+
+  /* Lista con columna de fecha a la izquierda (lista de registros del cajón). */
+  .hoja {
+    position: relative;
+  }
+  .hoja::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3.25rem;
+    width: 0;
+    border-left: 1.5px dashed var(--margen);
+    pointer-events: none;
+  }
+
+  /* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
+  .sin-barra {
+    scrollbar-width: none;
+  }
+  .sin-barra::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------- Movimiento (solo si la persona no pidió menos movimiento) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .desliza-izq[open] {
-    animation: desliza-izq 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-izq var(--medio) var(--curva);
   }
   .desliza-der[open] {
-    animation: desliza-der 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-der var(--medio) var(--curva);
   }
   @keyframes desliza-izq {
     from {
@@ -135,12 +288,13 @@ textarea {
       opacity: 0;
     }
   }
+  /* El diálogo sale como un ticket de la impresora: sube corto y rápido. */
   .sube {
-    animation: sube 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sube var(--medio) var(--curva);
   }
   @keyframes sube {
     from {
-      transform: translateY(16px);
+      transform: translateY(14px);
       opacity: 0;
     }
     to {
@@ -149,7 +303,7 @@ textarea {
     }
   }
   .aparece {
-    animation: aparece 200ms ease-out;
+    animation: aparece var(--rapido) var(--curva);
   }
   @keyframes aparece {
     from {
