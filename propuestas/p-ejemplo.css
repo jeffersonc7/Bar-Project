@@ -1,0 +1,10 @@
+.prop-ejemplo {
+  --p-fondo: #101214; --p-fondo-solido: #101214; --p-tarjeta-solida: #1b1e22; --p-tinta: #f2f4f6; --p-tinta-2: rgba(242,244,246,.72);
+  --p-linea: rgba(255,255,255,.12); --p-acento: #7fe3ff; --p-sobre-acento: #04121c; --p-radio: 20px; --p-fuente: "Manrope", system-ui;
+}
+.prop-ejemplo[data-modo="claro"] { --p-fondo: #f3f5f8; --p-fondo-solido: #f3f5f8; --p-tarjeta-solida: #fff; --p-tinta: #111827; --p-tinta-2: #4b5563; --p-linea: rgba(0,0,0,.1); --p-acento: #0b7fb3; --p-sobre-acento: #fff; }
+.prop-ejemplo .ej { padding: 20px 16px; display: grid; gap: 14px; }
+.prop-ejemplo .ej-tarjeta { border: 1px solid var(--p-linea); border-radius: var(--p-radio); padding: 16px; }
+.prop-ejemplo .ej-cifra { font-size: 40px; font-weight: 800; }
+.prop-ejemplo .ej-graf { height: 90px; color: var(--p-acento); }
+.prop-ejemplo button.ej-registrar { min-height: 48px; border: 0; border-radius: 999px; background: var(--p-acento); color: var(--p-sobre-acento); font-weight: 700; }

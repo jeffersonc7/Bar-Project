@@ -1,0 +1,377 @@
+/* Base común de las maquetas. Las rutas __FUENTE_*__ y __FOTO_*__ las cambia construir.mjs por data: URIs. */
+@font-face { font-family: "Urbanist"; font-weight: 100 900; font-display: swap; src: url(__FUENTE_URBANIST__) format("woff2"); }
+@font-face { font-family: "Outfit"; font-weight: 100 900; font-display: swap; src: url(__FUENTE_OUTFIT__) format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; font-display: swap; src: url(__FUENTE_JAKARTA__) format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap; src: url(__FUENTE_MANROPE__) format("woff2"); }
+
+:root {
+  --foto-bar: url(__FOTO_BAR__);
+  --foto-bar-difusa: url(__FOTO_DIFUSA__);
+  --alto-selector: 52px;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--p-acento, #7fe3ff);
+  outline-offset: 2px;
+}
+
+/* Contenedor de cada propuesta: ocupa la pantalla y deja libre la franja del selector. */
+.prop {
+  position: relative;
+  min-height: 100dvh;
+  padding-top: var(--alto-selector);
+  overflow-x: clip;
+  font-family: var(--p-fuente, system-ui);
+  color: var(--p-tinta, #fff);
+  background: var(--p-fondo, #111);
+}
+.p-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.p-giro {
+  transform: rotate(-90deg);
+}
+.p-icono {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.p-etiquetas {
+  display: grid;
+  margin-top: 6px;
+  font-size: 11px;
+  text-align: center;
+  opacity: 0.7;
+}
+.p-cifras {
+  font-variant-numeric: tabular-nums;
+}
+.p-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Selector de propuestas (fijo arriba, igual en todas) ---------- */
+.selector {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: var(--alto-selector);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  background: rgba(14, 14, 16, 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f4f5;
+  font: 600 14px/1.1 system-ui, sans-serif;
+}
+.selector button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.selector button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.selector .selector-nombre {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.selector .selector-nombre span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selector .selector-num {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #111;
+  font-size: 12px;
+}
+.selector .selector-ref {
+  font-weight: 500;
+  opacity: 0.65;
+}
+.selector-menu {
+  position: fixed;
+  top: calc(var(--alto-selector) + 6px);
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 101;
+  max-width: 420px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(20, 20, 22, 0.94);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #f4f4f5;
+  font: 500 14px/1.3 system-ui, sans-serif;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+.selector-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+.selector-menu button:hover,
+.selector-menu button[aria-current="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+.selector-menu small {
+  display: block;
+  opacity: 0.6;
+}
+
+/* ---------- Registrar (ventana común; toma los colores de cada propuesta) ---------- */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+@media (min-width: 640px) {
+  .modal-fondo {
+    align-items: center;
+  }
+}
+.modal {
+  width: min(100%, 440px);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 22px max(20px, env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  border: 1px solid var(--p-linea, rgba(255, 255, 255, 0.12));
+  border-radius: var(--p-radio, 24px) var(--p-radio, 24px) 0 0;
+  background: var(--p-tarjeta-solida, #1c1c1f);
+  color: var(--p-tinta, #fff);
+  font-family: var(--p-fuente, system-ui);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+}
+@media (min-width: 640px) {
+  .modal {
+    border-radius: var(--p-radio, 24px);
+  }
+}
+.modal h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.modal p {
+  margin: 6px 0 0;
+  color: var(--p-tinta-2, rgba(255, 255, 255, 0.7));
+  font-size: 14px;
+}
+.modal label {
+  display: block;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-tinta-2, rgba(255, 255, 255, 0.75));
+}
+.modal .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.modal .chips button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--p-linea, rgba(255, 255, 255, 0.15));
+  border-radius: 999px;
+  background: transparent;
+}
+.modal .chips button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--p-acento, #7fe3ff);
+  color: var(--p-sobre-acento, #000);
+}
+.modal input {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--p-linea, rgba(255, 255, 255, 0.15));
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.1);
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+.modal .primario {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--p-acento, #7fe3ff);
+  color: var(--p-sobre-acento, #000);
+  font-weight: 700;
+  font-size: 16px;
+}
+.modal .secundario {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--p-tinta-2, rgba(255, 255, 255, 0.7));
+}
+.modal .error {
+  margin-top: 10px;
+  color: #ff8a80;
+  font-size: 14px;
+  font-weight: 600;
+}
+.aviso-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 300;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--p-tinta, #fff);
+  color: var(--p-fondo-solido, #111);
+  font: 600 14px/1.3 var(--p-fuente, system-ui);
+  transform: translateX(-50%);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Movimiento (todo se apaga con "reducir movimiento") ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .p-entra {
+    animation: p-entra 0.7s var(--curva) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  @keyframes p-entra {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+  }
+  .p-crece {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: p-crece 0.9s var(--curva) both;
+    animation-delay: calc(var(--i, 0) * 40ms + 200ms);
+  }
+  @keyframes p-crece {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  .p-barrido {
+    animation: p-barrido 1.2s var(--curva) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+  }
+  @keyframes p-barrido {
+    from {
+      stroke-dashoffset: var(--largo);
+    }
+  }
+  .p-traza {
+    stroke-dasharray: 1;
+    animation: p-traza 1.4s var(--curva) 0.2s both;
+  }
+  @keyframes p-traza {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .p-viva {
+    transition:
+      transform 0.3s var(--curva),
+      box-shadow 0.3s var(--curva);
+  }
+  @media (hover: hover) {
+    .p-viva:hover {
+      transform: translateY(-5px);
+    }
+  }
+  .p-viva:active {
+    transform: scale(0.985);
+  }
+  .p-flota {
+    animation: p-flota 5s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i, 0) * -1.3s);
+  }
+  @keyframes p-flota {
+    to {
+      transform: translateY(-6px);
+    }
+  }
+  .p-pulso::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 2px solid currentColor;
+    animation: p-pulso 2.2s var(--curva) infinite;
+  }
+  @keyframes p-pulso {
+    from {
+      opacity: 0.7;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.8);
+    }
+  }
+}
