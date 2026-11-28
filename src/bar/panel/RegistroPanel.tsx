@@ -94,18 +94,18 @@ export function RegistroPanel({
   }
 
   return (
-    <Cajon abierto={abierto} etiqueta="Registrar" alCerrar={() => !guardando && alCerrar()} className="bg-white text-ink">
+    <Cajon abierto={abierto} etiqueta="Registrar" alCerrar={() => !guardando && alCerrar()} className="text-ink">
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-line px-5 py-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-2xl leading-tight">Registrar</h2>
+            <h2 className="font-display text-[2.1rem] leading-none font-bold">Registrar</h2>
             <p className="truncate text-sm text-ink-2">Como {sesion.nombre}</p>
           </div>
           <button
             type="button"
             onClick={alCerrar}
             aria-label="Cerrar registrar"
-            className="flex size-10 items-center justify-center rounded-full text-ink-2 transition-colors duration-200 hover:bg-suave hover:text-ink"
+            className="flex size-10 items-center justify-center rounded-full border border-line bg-suave text-ink-2 transition-colors hover:bg-suave-2 hover:text-ink"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -113,12 +113,12 @@ export function RegistroPanel({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           <dl className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-emerald-800 p-4 text-white">
-              <dt className="text-xs text-emerald-100">Efectivo en caja</dt>
+            <div className="rounded-2xl border border-acento/30 bg-acento-suave p-4 text-ink">
+              <dt className="text-xs text-acento-texto">Efectivo en caja</dt>
               <dd className="cifras mt-1 text-xl font-semibold">{caja.efectivo !== null ? dinero(caja.efectivo) : '—'}</dd>
             </div>
-            <div className="rounded-2xl bg-amber-100 p-4 text-amber-950">
-              <dt className="text-xs text-amber-900">Recomendado transferir</dt>
+            <div className="rounded-2xl border border-alerta/30 bg-alerta-suave p-4 text-ink">
+              <dt className="text-xs text-alerta">Recomendado transferir</dt>
               <dd className="cifras mt-1 text-xl font-semibold">{caja.paraDepositar !== null ? dinero(caja.paraDepositar) : '—'}</dd>
             </div>
           </dl>
@@ -160,8 +160,8 @@ export function RegistroPanel({
             ))}
           </nav>
 
-          <section aria-labelledby="titulo-formulario" className="rounded-2xl border border-line p-5">
-            <h3 id="titulo-formulario" className="font-serif text-xl">
+          <section aria-labelledby="titulo-formulario" className="rounded-2xl border border-line bg-suave p-5">
+            <h3 id="titulo-formulario" className="font-display text-[1.75rem] leading-none font-bold">
               {actual.titulo}
             </h3>
             {aviso && (

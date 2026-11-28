@@ -405,7 +405,7 @@ export function FormBanco({ caja, sugerido, ...p }: PropsFormulario & { caja: nu
   return (
     <form onSubmit={revisar} noValidate className="space-y-5">
       {sugerido !== null && (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <p className="rounded-xl border border-alerta/30 bg-alerta-suave px-4 py-3 text-sm text-ink">
           {sugerido > 0 ? (
             <>
               Se recomienda transferir hasta <strong>{dinero(sugerido)}</strong>.{' '}

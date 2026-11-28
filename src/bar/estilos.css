@@ -1,68 +1,198 @@
 @import "tailwindcss";
 
 /*
- * Tema blanco, sobrio: interfaz en blanco y negro, color solo para los datos.
- * Títulos en serif editorial (Newsreader); interfaz y cifras en IBM Plex Sans.
+ * Propuesta "Pizarra y cuaderno": la identidad sale del propio bar, que anunciaba en una pizarra y
+ * llevaba las cuentas en un cuaderno.
+ *   Modo oscuro = pizarra de menú: fondo verde-negro con polvo de tiza, texto y trazos de tiza.
+ *   Modo claro  = hoja de cuaderno: papel cálido con renglones y margen rojo; tinta azul y roja.
+ * Títulos rotulados a mano (Caveat); cifras y formularios en Source Sans 3 (humanista, muy legible,
+ * números tabulares y cero sin barra: un cero barrado parecía tachado, y aquí tachado = anulado). Todo color sale de estos tokens; el tema se cambia con
+ * data-tema en <html> (lib/tema.ts y public/tema-inicial.js).
  */
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
+  --color-sheet-solido: var(--sheet-solido);
   --color-suave: var(--suave);
+  --color-suave-2: var(--suave-2);
   --color-grid: var(--grid);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
-  --color-pen: var(--pen);
-  --color-pen-soft: var(--pen-soft);
-  --color-on-pen: var(--on-pen);
-  --color-accion: var(--accion);
-  --color-on-accion: var(--on-accion);
+  --color-line: var(--line);
+  --color-margen: var(--margen);
+  --color-foco: var(--foco);
+  --color-activo: var(--activo);
+  --color-on-activo: var(--on-activo);
+  --color-pen: var(--acento);
+  --color-pen-soft: var(--acento-suave);
+  --color-on-pen: var(--on-acento);
+  --color-accion: var(--acento);
+  --color-on-accion: var(--on-acento);
   --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-on-acento: var(--on-acento);
+  --color-ingreso: var(--ingreso);
+  --color-ingreso-suave: var(--ingreso-suave);
   --color-salida: var(--salida);
   --color-salida-suave: var(--salida-suave);
-  --color-margen: var(--margen);
-  --color-line: var(--line);
-  --color-ok: var(--ok);
+  --color-on-salida: var(--on-salida);
   --color-alerta: var(--alerta);
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --color-alerta-suave: var(--alerta-suave);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Caveat Variable", "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --font-serif: "Caveat Variable", "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  /* Movimiento: una sola curva, corta (nada se siente lento en el celular). */
+  --ease-bar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Modo oscuro: pizarra (por defecto si el teléfono no dice otra cosa) ---------- */
+:root,
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #1c2621;
+  --paper: #1c2621;
+  --sheet: rgba(238, 240, 230, 0.045);
+  --sheet-solido: #18211c;
+  --suave: rgba(238, 240, 230, 0.07);
+  --suave-2: rgba(238, 240, 230, 0.13);
+  --grid: rgba(238, 240, 230, 0.16);
+  --ink: #eef0e6;
+  --ink-2: rgba(238, 240, 230, 0.8);
+  --muted: rgba(238, 240, 230, 0.62);
+  --line: rgba(238, 240, 230, 0.3);
+  --margen: rgba(238, 240, 230, 0.18);
+  --activo: #eef0e6;
+  --on-activo: #1c2621;
+  --acento: #f6e27f;
+  --acento-texto: #f6e27f;
+  --acento-suave: rgba(246, 226, 127, 0.14);
+  --on-acento: #1c2621;
+  --ingreso: #9fd0f5;
+  --ingreso-suave: rgba(159, 208, 245, 0.14);
+  --salida: #f5a3a3;
+  --salida-suave: rgba(245, 163, 163, 0.14);
+  --on-salida: #1c2621;
+  --alerta: #f7c27f;
+  --alerta-suave: rgba(247, 194, 127, 0.14);
+  --ok: #a6e3a1;
+  --ok-suave: rgba(166, 227, 161, 0.14);
+  --foco: #f6e27f;
+  /* Trazo de tiza amarilla para subrayar títulos. */
+  --trazo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8 C 40 3, 78 10, 118 6 S 176 3, 197 7' fill='none' stroke='%23f6e27f' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sombra: 0 18px 40px -26px rgba(0, 0, 0, 0.7);
+  --radio-recuadro: 18px 22px 16px 24px / 22px 16px 24px 18px;
+  --borde-recuadro: 1.5px;
+  /* Fondo: polvo de tiza en mosaico (public/pizarra.webp, 7 kB) y manchas de borrador. */
+  --fondo-cuerpo: radial-gradient(55% 35% at 12% 6%, rgba(238, 240, 230, 0.06), transparent 70%),
+    radial-gradient(45% 30% at 88% 42%, rgba(238, 240, 230, 0.04), transparent 70%),
+    radial-gradient(60% 40% at 30% 92%, rgba(238, 240, 230, 0.035), transparent 70%), url("/pizarra.webp") repeat, #1c2621;
+  /* Capa fija detrás del contenido: viñeta de la pizarra (bordes más oscuros). */
+  --capa: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- Modo claro: hoja de cuaderno ---------- */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fondo: #f7f3e8;
+  --paper: #f7f3e8;
+  --sheet: #fffdf6;
+  --sheet-solido: #fffdf6;
+  --suave: rgba(40, 36, 28, 0.05);
+  --suave-2: rgba(40, 36, 28, 0.1);
+  --grid: #c9dcee;
+  --ink: #23211c;
+  --ink-2: #4a463e;
+  --muted: #6a6457;
+  --line: #e3dac6;
+  --margen: #e9a3a3;
+  --activo: #1f4fa8;
+  --on-activo: #ffffff;
+  --acento: #ffe45c;
+  --acento-texto: #1f4fa8;
+  --acento-suave: rgba(255, 214, 0, 0.18);
+  --on-acento: #23211c;
+  --ingreso: #1f4fa8;
+  --ingreso-suave: rgba(31, 79, 168, 0.1);
+  --salida: #b8322a;
+  --salida-suave: rgba(184, 50, 42, 0.09);
+  --on-salida: #ffffff;
+  --alerta: #8a5a00;
+  --alerta-suave: rgba(190, 125, 0, 0.13);
+  --ok: #2f6b2a;
+  --ok-suave: rgba(47, 107, 42, 0.11);
+  --foco: #1f4fa8;
+  /* Trazo de tinta roja para subrayar títulos. */
+  --trazo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8 C 40 3, 78 10, 118 6 S 176 3, 197 7' fill='none' stroke='%23b8322a' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sombra: 0 1px 0 rgba(60, 45, 20, 0.05), 0 12px 26px -18px rgba(60, 45, 20, 0.4);
+  --radio-recuadro: 6px 8px 5px 7px;
+  --borde-recuadro: 1px;
+  /*
+   * Cuadrícula tenue de cuaderno de cuentas (cuadros de 24 px). No se usan renglones: un renglón que
+   * caía a la altura de una cifra la hacía parecer tachada (y aquí tachado significa anulado).
+   */
+  --fondo-cuerpo: linear-gradient(to bottom, rgba(110, 150, 190, 0.16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to right, rgba(110, 150, 190, 0.16) 1px, transparent 1px) 0 0 / 24px 24px, #f7f3e8;
+  /* Capa fija: el margen rojo doble del cuaderno (en el escritorio queda entre el dock y el contenido). */
+  --capa: linear-gradient(
+    to right,
+    transparent calc(var(--x-margen) - 1px),
+    #e9a3a3 calc(var(--x-margen) - 1px) var(--x-margen),
+    transparent var(--x-margen) calc(var(--x-margen) + 3px),
+    #e9a3a3 calc(var(--x-margen) + 3px) calc(var(--x-margen) + 4px),
+    transparent calc(var(--x-margen) + 4px)
+  );
 }
 
 :root {
-  color-scheme: light;
-  --paper: #ffffff;
-  --sheet: #ffffff;
-  --suave: #f4f4f2;
-  --grid: #efeeec;
-  --ink: #1c1917;
-  --ink-2: #57534e;
-  --muted: #78716c;
-  --pen: #047857;
-  --pen-soft: #ecfdf5;
-  --on-pen: #ffffff;
-  --accion: #047857;
-  --on-accion: #ffffff;
-  --acento: #047857;
-  --salida: #b91c1c;
-  --salida-suave: #fef2f2;
-  --margen: #e7e5e4;
-  --line: #e7e5e4;
-  --ok: #15803d;
-  --alerta: #b45309;
+  --x-margen: 7px;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 160ms;
+  --medio: 240ms;
+}
+@media (min-width: 1024px) {
+  :root {
+    --x-margen: 92px;
+  }
 }
 
+/*
+ * El fondo (textura o cuadrícula) va en <html>, que se pinta primero: así la capa decorativa fija
+ * (viñeta de la pizarra o margen rojo del cuaderno, en body::before con z-index -1) queda encima del
+ * fondo y debajo del contenido. Si el fondo fuera de <body>, taparía esa capa.
+ */
 html {
-  background: var(--paper);
+  background: var(--fondo-cuerpo);
 }
 
 body {
   margin: 0;
-  background: var(--paper);
+  min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--capa);
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--acento);
+  color: var(--on-acento);
 }
 
 /* Todo lo que se puede tocar muestra la mano (Tailwind v4 deja el cursor por defecto en botones). */
@@ -83,24 +213,8 @@ textarea {
   touch-action: manipulation;
 }
 
-/* Lista con columna de fecha a la izquierda (separada por una línea fina). */
-.hoja {
-  position: relative;
-  background: var(--sheet);
-}
-.hoja::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3.25rem;
-  width: 1px;
-  background: var(--margen);
-  pointer-events: none;
-}
-
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
@@ -108,20 +222,73 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
-.sin-barra {
-  scrollbar-width: none;
-}
-.sin-barra::-webkit-scrollbar {
-  display: none;
+@layer components {
+  /* Recuadro: en la pizarra, un cuadro trazado con tiza; en el cuaderno, una hoja de papel encima. */
+  .recuadro {
+    background: var(--sheet);
+    border: var(--borde-recuadro) solid var(--line);
+    border-radius: var(--radio-recuadro);
+    box-shadow: var(--sombra);
+  }
+
+  /* Superficie sólida para lo que flota encima (dock, menú, diálogos, cajones, tooltips). */
+  .superficie {
+    background: var(--sheet-solido);
+    border: var(--borde-recuadro) solid var(--line);
+    box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.55);
+  }
+  :root[data-tema="claro"] .superficie {
+    box-shadow: 0 14px 34px -18px rgba(60, 45, 20, 0.45);
+  }
+
+  /*
+   * Subrayado hecho a mano debajo de cada línea del título (va en un <span> dentro del título: con
+   * box-decoration-break el trazo se repite por línea en vez de cruzar todo el bloque).
+   */
+  .subrayado {
+    background: var(--trazo) left bottom / 100% 0.3em no-repeat;
+    padding-bottom: 0.14em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Franja detrás de la píldora de secciones cuando queda fija arriba: el contenido que pasa por
+     detrás no asoma por encima de ella. */
+  .franja {
+    background: linear-gradient(to bottom, var(--paper) 62%, transparent);
+  }
+
+  /* Lista con columna de fecha a la izquierda, como el cuaderno del bar (margen de la hoja). */
+  .hoja {
+    position: relative;
+  }
+  .hoja::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3.25rem;
+    width: 1px;
+    background: var(--margen);
+    pointer-events: none;
+  }
+
+  /* Fila de chips con desplazamiento horizontal sin barra visible (celular). */
+  .sin-barra {
+    scrollbar-width: none;
+  }
+  .sin-barra::-webkit-scrollbar {
+    display: none;
+  }
 }
 
+/* ---------- Movimiento (solo si la persona no pidió menos movimiento) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .desliza-izq[open] {
-    animation: desliza-izq 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-izq var(--medio) var(--curva);
   }
   .desliza-der[open] {
-    animation: desliza-der 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: desliza-der var(--medio) var(--curva);
   }
   @keyframes desliza-izq {
     from {
@@ -136,7 +303,7 @@ textarea {
     }
   }
   .sube {
-    animation: sube 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sube var(--medio) var(--curva);
   }
   @keyframes sube {
     from {
@@ -149,7 +316,7 @@ textarea {
     }
   }
   .aparece {
-    animation: aparece 200ms ease-out;
+    animation: aparece var(--rapido) var(--curva);
   }
   @keyframes aparece {
     from {

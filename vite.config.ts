@@ -18,13 +18,13 @@ export default defineConfig({
       manifest: {
         name: 'Caja del Bar',
         short_name: 'Caja del Bar',
-        description: 'Registra ventas, gastos, depósitos y el cierre de caja, incluso sin internet.',
+        description: 'Registra ventas, gastos, transferencias al banco y el cierre de caja, incluso sin internet.',
         lang: 'es',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#F8FAFC',
-        theme_color: '#0F172A',
+        background_color: '#1c2621',
+        theme_color: '#1c2621',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -33,6 +33,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        // Subconjuntos de fuentes que el español nunca usa: no se descargan al instalar la app.
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',
       },
     }),

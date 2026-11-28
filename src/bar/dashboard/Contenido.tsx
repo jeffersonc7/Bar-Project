@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowDownRight, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, CalendarDays, ChartNoAxesColumn, Coins, Landmark, Scale, TrendingUp, type LucideIcon } from 'lucide-react'
+import { useMenosMovimiento } from '../lib/hooks'
 import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../lib/formato'
 import type { Panel } from '../lib/rpc'
 import { aplicarFiltros, rangoAnterior, rangoDeFiltros, textoRango, variacion, type Filtros } from '../panel/filtros'
-import { Aviso, Boton, IconoAlerta, IconoOk } from '../ui'
+import { Aviso, Boton, IconoAlerta, IconoOk, Pildora, Tarjeta } from '../ui'
 import { AnularDialogo } from './AnularDialogo'
 import {
   flujoPorMes,
@@ -22,7 +23,7 @@ import {
   type Movimiento,
 } from './calculos'
 import { colorDeCategoria, type ColoresGrafico } from './colores'
-import { BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
+import { BarraReparto, BarrasHorizontales, GraficoFlujo, GraficoGastosPorMes, GraficoSaldo, GraficoVentasSemana, Leyenda, MarcoGrafico, TablaDatos } from './graficos'
 import { Historial } from './Historial'
 
 function Seccion({
@@ -30,6 +31,7 @@ function Seccion({
   titulo,
   descripcion,
   antes,
+  derecha,
   principal = false,
   children,
 }: {
@@ -38,82 +40,125 @@ function Seccion({
   descripcion?: ReactNode
   /** Línea pequeña sobre el título (p. ej. el periodo). */
   antes?: ReactNode
-  /** La primera sección lleva el título grande de la página. */
+  /** Lo que va a la derecha del título en pantallas grandes (los indicadores del resumen). */
+  derecha?: ReactNode
+  /** La primera sección lleva el título grande de la página, en dos líneas. */
   principal?: boolean
   children: ReactNode
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-32 lg:scroll-mt-20">
-      {antes && <p className="text-sm text-muted">{antes}</p>}
-      <h2
-        id={`${id}-titulo`}
-        className={`font-serif font-normal tracking-tight ${principal ? 'mt-1 text-[2.3rem] leading-[1.05] sm:text-5xl' : 'text-[1.85rem] leading-tight sm:text-[2.15rem]'}`}
-      >
-        {titulo}
-      </h2>
-      {descripcion && <p className="mt-1.5 max-w-2xl text-sm text-ink-2">{descripcion}</p>}
-      <div className="mt-6">{children}</div>
+    <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-24">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          {antes && <p className="text-sm text-muted">{antes}</p>}
+          <h2
+            id={`${id}-titulo`}
+            className={`font-display font-bold ${principal ? 'mt-1 max-w-[4.6em] text-[3.9rem] leading-[1.02] text-balance sm:text-7xl' : 'text-[2.6rem] leading-[1.1] sm:text-5xl'}`}
+          >
+            <span className="subrayado">{titulo}</span>
+          </h2>
+          {descripcion && <p className="mt-3 max-w-2xl text-sm text-ink-2">{descripcion}</p>}
+        </div>
+        {derecha}
+      </div>
+      <div className="mt-6 sm:mt-8">{children}</div>
     </section>
   )
 }
 
-function Caja({ titulo, detalle, children }: { titulo: string; detalle?: ReactNode; children: ReactNode }) {
+/** Variación contra el periodo anterior: píldora con flecha y signo (nunca solo color). Sin comparación posible no dice nada. */
+function Comparacion({ delta, subirEsBueno, nota }: { delta: number | null; subirEsBueno: boolean; nota?: string }) {
+  if (delta !== null && Number.isFinite(delta)) {
+    const sube = delta > 0
+    const Flecha = sube ? ArrowUpRight : ArrowDownRight
+    const tono = delta === 0 ? 'neutro' : sube === subirEsBueno ? 'ok' : 'salida'
+    return (
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <Pildora tono={tono}>
+          {delta !== 0 && <Flecha className="size-3" aria-hidden="true" />}
+          {`${sube ? '+' : ''}${Math.round(delta * 100)}%`}
+        </Pildora>
+        <span className="text-xs text-muted">vs. periodo anterior</span>
+      </span>
+    )
+  }
+  return nota ? <span className="text-xs text-muted">{nota}</span> : null
+}
+
+/** Ícono dentro de un círculo teñido con el color del dato (el único color de la interfaz es el de los datos y los acentos). */
+function IconoCirculo({ icono: Icono, color, grande = false }: { icono: LucideIcon; color: string; grande?: boolean }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line p-4 sm:p-5">
-      <h3 className="font-semibold">{titulo}</h3>
-      {detalle && <p className="mt-0.5 text-sm text-ink-2">{detalle}</p>}
-      <div className="mt-4">{children}</div>
-    </div>
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full ${grande ? 'size-12' : 'size-9'}`}
+      style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+      aria-hidden="true"
+    >
+      <Icono className={grande ? 'size-5' : 'size-[18px]'} />
+    </span>
   )
 }
 
-type TonoIndicador = 'verde' | 'azul' | 'rojo' | 'ambar' | 'neutro'
-
-const TONOS_INDICADOR: Record<TonoIndicador, { caja: string; etiqueta: string }> = {
-  verde: { caja: 'border-emerald-100 bg-emerald-50', etiqueta: 'text-emerald-800' },
-  azul: { caja: 'border-sky-100 bg-sky-50', etiqueta: 'text-sky-800' },
-  rojo: { caja: 'border-red-100 bg-red-50', etiqueta: 'text-red-800' },
-  ambar: { caja: 'border-amber-100 bg-amber-50', etiqueta: 'text-amber-900' },
-  neutro: { caja: 'border-line bg-white', etiqueta: 'text-ink-2' },
-}
-
-/** Indicador con comparación contra el periodo anterior (flecha + texto, nunca solo color). */
-function Indicador({
+/** Indicador en línea del encabezado: ícono en círculo, cifra, etiqueta y variación. */
+function IndicadorLinea({
+  icono,
+  color,
   etiqueta,
   valor,
   delta,
   subirEsBueno,
   nota,
-  tono = 'neutro',
 }: {
+  icono: LucideIcon
+  color: string
   etiqueta: string
   valor: string
   delta: number | null
   subirEsBueno: boolean
   nota?: string
-  tono?: TonoIndicador
 }) {
-  let pie: ReactNode = <span className="text-ink-2">{nota ?? 'Sin periodo anterior'}</span>
-  if (delta !== null && Number.isFinite(delta)) {
-    const sube = delta > 0
-    const color = delta === 0 ? 'text-ink-2' : sube === subirEsBueno ? 'text-emerald-700' : 'text-red-700'
-    const Flecha = sube ? ArrowUpRight : ArrowDownRight
-    pie = (
-      <span className="flex flex-wrap items-center gap-x-1">
-        <span className={`inline-flex items-center font-semibold ${color}`}>
-          {delta !== 0 && <Flecha className="size-3.5" aria-hidden="true" />}
-          {`${sube ? '+' : ''}${Math.round(delta * 100)}%`}
-        </span>
-        <span className="text-ink-2">vs. periodo anterior</span>
-      </span>
-    )
-  }
-  const t = TONOS_INDICADOR[tono]
   return (
-    <div className={`rounded-2xl border p-4 ${t.caja}`}>
-      <p className={`text-sm font-medium ${t.etiqueta}`}>{etiqueta}</p>
-      <p className="mt-1.5 text-[1.45rem] leading-tight font-semibold tracking-tight sm:text-[1.65rem]">{valor}</p>
-      <div className="mt-1.5 text-xs">{pie}</div>
+    <div className="flex min-w-0 items-center gap-3">
+      <IconoCirculo icono={icono} color={color} grande />
+      <div className="min-w-0">
+        <p className="cifras text-[1.6rem] leading-none font-semibold tracking-tight">{valor}</p>
+        <p className="mt-1 text-sm text-ink-2">{etiqueta}</p>
+        <div className="mt-1.5">
+          <Comparacion delta={delta} subirEsBueno={subirEsBueno} nota={nota} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Indicador en tarjeta (sección Ventas). */
+function IndicadorTarjeta({
+  icono,
+  color,
+  etiqueta,
+  valor,
+  delta,
+  subirEsBueno,
+  nota,
+}: {
+  icono: LucideIcon
+  color: string
+  etiqueta: string
+  valor: string
+  delta: number | null
+  subirEsBueno: boolean
+  nota?: string
+}) {
+  return (
+    <div className="recuadro min-w-0 p-4">
+      {/* En el celular el ícono va arriba: al lado, "Promedio por día" se partía en dos líneas y desalineaba las cifras. */}
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+        <IconoCirculo icono={icono} color={color} />
+        <p className="text-sm font-semibold text-ink-2">{etiqueta}</p>
+      </div>
+      <p className="cifras mt-3 text-[1.65rem] leading-tight font-semibold tracking-tight">{valor}</p>
+      <div className="mt-1.5">
+        <Comparacion delta={delta} subirEsBueno={subirEsBueno} nota={nota} />
+      </div>
     </div>
   )
 }
@@ -121,17 +166,22 @@ function Indicador({
 function ResultadoCierre({ c }: { c: Cierre }) {
   if (c.diferencia === 0) {
     return (
-      <span className="flex items-center justify-end gap-1.5">
-        <IconoOk className="size-4 text-ok" /> Cuadró
-      </span>
+      <Pildora tono="ok">
+        <IconoOk className="size-3.5" /> Cuadró
+      </Pildora>
     )
   }
   return (
-    <span className="flex items-center justify-end gap-1.5">
-      <IconoAlerta className="size-4 text-alerta" />
+    <Pildora tono="alerta">
+      <IconoAlerta className="size-3.5" />
       {c.diferencia > 0 ? 'Sobró' : 'Faltó'} <span className="cifras">{dinero(Math.abs(c.diferencia))}</span>
-    </span>
+    </Pildora>
   )
+}
+
+interface Consejo {
+  texto: ReactNode
+  accion?: ReactNode
 }
 
 /** Se carga aparte (lazy) desde el panel: los gráficos no pesan en la primera pantalla. */
@@ -145,6 +195,8 @@ export default function Contenido({
   puedeAnular,
   alVerTodo,
   alAnulado,
+  alCambiarFiltros,
+  alVerSeccion,
 }: {
   panel: Panel
   filtros: Filtros
@@ -157,10 +209,32 @@ export default function Contenido({
   puedeAnular: boolean
   alVerTodo: () => void
   alAnulado: () => void
+  /** Para que los atajos del historial y "Ver cuáles" cambien los mismos filtros del panel. */
+  alCambiarFiltros: (f: Filtros) => void
+  /** Avisa qué sección se está viendo (el menú la marca). Vive aquí porque este contenido carga aparte. */
+  alVerSeccion: (id: string) => void
 }) {
   const [aAnular, setAAnular] = useState<Movimiento | null>(null)
   const [avisoAnulado, setAvisoAnulado] = useState(false)
+  const menosMovimiento = useMenosMovimiento()
+  const raiz = useRef<HTMLDivElement>(null)
   const rango = useMemo(() => rangoDeFiltros(filtros, hoy), [filtros, hoy])
+
+  // Qué sección se ve: se observa aquí, cuando las secciones ya existen (este contenido se descarga
+  // aparte; observarlas desde el panel las buscaba antes de que se dibujaran y el menú nunca cambiaba).
+  useEffect(() => {
+    const secciones = raiz.current?.querySelectorAll<HTMLElement>(':scope > section[id]')
+    if (!secciones?.length) return
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visible = entradas.find((e) => e.isIntersecting)
+        if (visible) alVerSeccion(visible.target.id)
+      },
+      { rootMargin: '-20% 0px -70% 0px' },
+    )
+    secciones.forEach((s) => observador.observe(s))
+    return () => observador.disconnect()
+  }, [alVerSeccion])
 
   const c = useMemo(() => {
     const todos = panel.movimientos
@@ -187,6 +261,8 @@ export default function Contenido({
       transferencias: filtrados.filter((m) => m.tipo === 'transferencia' && !m.anulado).sort((a, b) => b.fecha.localeCompare(a.fecha)),
       cierres: panel.cierres.filter((ci) => (rango.desde === null || ci.fecha >= rango.desde) && ci.fecha <= rango.hasta),
       porRevisar: filtrados.filter((m) => m.revisar && !m.anulado).length,
+      // Anulados del periodo, aunque ahora estén ocultos (para decirlo en la píldora "Ver anulados").
+      anulados: aplicarFiltros(todos, { ...filtros, verAnulados: true }, rango).filter((m) => m.anulado).length,
       ultima: ultimaFecha(todos.filter((m) => !m.anulado)),
     }
   }, [panel, filtros, rango])
@@ -199,23 +275,54 @@ export default function Contenido({
   const conGastos = new Set(c.porCategoria.map((g) => g.categoria_id))
   const sinDatos = c.filtrados.length === 0
   const descuadrados = c.cierres.filter((ci) => ci.diferencia !== 0).length
+  const ultimoSaldo = c.saldo.at(-1)
+
+  const verCuales = () => {
+    alCambiarFiltros({ ...filtros, soloRevisar: true })
+    document.getElementById('historial')?.scrollIntoView({ behavior: menosMovimiento ? 'auto' : 'smooth', block: 'start' })
+  }
 
   // Lo que conviene mirar para decidir, a partir de los datos filtrados.
-  const consejos: ReactNode[] = []
-  if (paraTransferir > 0) consejos.push(<>Conviene transferir <strong>{dinero(paraTransferir)}</strong> al banco: hay más efectivo en caja del que hace falta tener.</>)
+  const consejos: Consejo[] = []
+  if (paraTransferir > 0) consejos.push({ texto: <>Conviene transferir <strong>{dinero(paraTransferir)}</strong> al banco: hay más efectivo en caja del que hace falta tener.</> })
   const mayor = c.porCategoria[0]
-  if (mayor) consejos.push(<><strong>{mayor.categoria}</strong> se lleva el {Math.round(mayor.porcentaje * 100)}% de los gastos ({dinero(mayor.total)}).</>)
+  if (mayor) consejos.push({ texto: <><strong>{mayor.categoria}</strong> se lleva el {Math.round(mayor.porcentaje * 100)}% de los gastos ({dinero(mayor.total)}).</> })
   if (c.tPrevio && c.tPrevio.resultado !== 0) {
     const dif = Math.round((t.resultado - c.tPrevio.resultado) * 100) / 100
-    consejos.push(<>El resultado {dif >= 0 ? 'mejoró' : 'bajó'} <strong>{dinero(Math.abs(dif))}</strong> frente al periodo anterior.</>)
+    consejos.push({ texto: <>El resultado {dif >= 0 ? 'mejoró' : 'bajó'} <strong>{dinero(Math.abs(dif))}</strong> frente al periodo anterior.</> })
   }
-  if (c.ventas.mejorDia) consejos.push(<>El mejor día de ventas fue el {fechaLarga(c.ventas.mejorDia.fecha)}, con <strong>{dinero(c.ventas.mejorDia.total)}</strong>.</>)
-  if (descuadrados) consejos.push(<><strong>{descuadrados}</strong> {descuadrados === 1 ? 'cierre no cuadró' : 'cierres no cuadraron'}; las notas están en Banco y cierres.</>)
-  if (c.porRevisar) consejos.push(<><strong>{c.porRevisar}</strong> {c.porRevisar === 1 ? 'movimiento tiene' : 'movimientos tienen'} datos por revisar.</>)
+  if (c.ventas.mejorDia) consejos.push({ texto: <>El mejor día de ventas fue el {fechaLarga(c.ventas.mejorDia.fecha)}, con <strong>{dinero(c.ventas.mejorDia.total)}</strong>.</> })
+  if (descuadrados) consejos.push({ texto: <><strong>{descuadrados}</strong> {descuadrados === 1 ? 'cierre no cuadró' : 'cierres no cuadraron'}; las notas están en Banco y cierres.</> })
+  if (c.porRevisar) {
+    consejos.push({
+      texto: <><strong>{c.porRevisar}</strong> {c.porRevisar === 1 ? 'movimiento tiene' : 'movimientos tienen'} datos por revisar.</>,
+      accion: (
+        <Boton variante="texto" className="text-sm" onClick={verCuales}>
+          Ver cuáles
+        </Boton>
+      ),
+    })
+  }
+
+  const indicadores = (
+    <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:gap-x-8">
+      <IndicadorLinea icono={ArrowDownToLine} color="var(--ingreso)" etiqueta="Entró" valor={dinero(t.ingresos)} delta={c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null} subirEsBueno />
+      <IndicadorLinea icono={ArrowUpFromLine} color="var(--salida)" etiqueta="Se gastó" valor={dinero(t.gastos)} delta={c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null} subirEsBueno={false} />
+      <IndicadorLinea
+        icono={Scale}
+        color={t.resultado >= 0 ? 'var(--acento-texto)' : 'var(--salida)'}
+        etiqueta="Resultado"
+        valor={dineroConSigno(t.resultado)}
+        delta={c.tPrevio ? variacion(t.resultado, Math.abs(c.tPrevio.resultado)) : null}
+        subirEsBueno
+      />
+      <IndicadorLinea icono={Landmark} color="var(--alerta)" etiqueta="Al banco" valor={dinero(t.transferencias)} delta={null} subirEsBueno nota="En el periodo" />
+    </div>
+  )
 
   return (
-    <div className="space-y-14 sm:space-y-16">
-      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} principal>
+    <div ref={raiz} className="space-y-14 sm:space-y-16">
+      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} derecha={indicadores} principal>
         {(avisoAnulado || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
             {avisoAnulado && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
@@ -235,71 +342,75 @@ export default function Contenido({
         )}
 
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-3xl bg-emerald-800 p-6 text-white sm:p-7 lg:col-span-5">
-            <div>
-              <p className="text-sm font-medium text-emerald-100">Efectivo en caja</p>
-              <p className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight sm:text-6xl">{dinero(efectivo)}</p>
-              {pendientes > 0 && <p className="mt-2 text-sm text-amber-200">Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
+          <div className="recuadro relative flex flex-col justify-between overflow-hidden p-6 sm:p-7 lg:col-span-5">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,var(--acento-suave),transparent_60%)]" aria-hidden="true" />
+            <div className="relative">
+              <p className="text-sm font-semibold text-ink-2">Efectivo en caja</p>
+              <p className="cifras mt-2 text-[3.4rem] leading-none font-semibold tracking-tight sm:text-6xl">{dinero(efectivo)}</p>
+              <p className="mt-3 max-w-xs text-sm text-ink-2">El efectivo que hay ahora mismo en la caja.</p>
+              {pendientes > 0 && <p className="mt-2 text-sm text-alerta">Incluye {pendientes === 1 ? '1 registro' : `${pendientes} registros`} por enviar.</p>}
             </div>
             {paraTransferir > 0 ? (
-              <div className="mt-8 rounded-2xl bg-amber-300 px-4 py-3 text-amber-950">
-                <p className="text-xs font-medium text-amber-900">Recomendado transferir al banco</p>
+              <div className="relative mt-8 rounded-2xl bg-acento px-4 py-3 text-on-acento">
+                <p className="text-xs font-semibold opacity-80">Recomendado transferir al banco</p>
                 <p className="cifras text-2xl font-semibold">{dinero(paraTransferir)}</p>
               </div>
             ) : (
-              <p className="mt-8 rounded-2xl bg-emerald-900/60 px-4 py-3 text-sm text-emerald-50">Todavía no hace falta transferir al banco.</p>
+              <p className="relative mt-8 rounded-2xl bg-suave px-4 py-3 text-sm text-ink-2">Todavía no hace falta transferir al banco.</p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:col-span-7">
-            <Indicador etiqueta="Entró" tono="azul" valor={dinero(t.ingresos)} delta={c.tPrevio ? variacion(t.ingresos, c.tPrevio.ingresos) : null} subirEsBueno />
-            <Indicador etiqueta="Se gastó" tono="rojo" valor={dinero(t.gastos)} delta={c.tPrevio ? variacion(t.gastos, c.tPrevio.gastos) : null} subirEsBueno={false} />
-            <Indicador
-              etiqueta="Resultado"
-              tono={t.resultado >= 0 ? 'verde' : 'rojo'}
-              valor={dineroConSigno(t.resultado)}
-              delta={c.tPrevio ? variacion(t.resultado, Math.abs(c.tPrevio.resultado)) : null}
-              subirEsBueno
-            />
-            <Indicador etiqueta="Al banco" tono="ambar" valor={dinero(t.transferencias)} delta={null} subirEsBueno nota="Transferido en el periodo" />
+          <div className="lg:col-span-7">
+            <MarcoGrafico
+              titulo="Efectivo en caja, día a día"
+              detalle="Lo que quedó en la caja al terminar cada día."
+              resumen={
+                ultimoSaldo && (
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="cifras text-3xl font-semibold tracking-tight">{dinero(ultimoSaldo.saldo)}</span>
+                    <span className="text-sm text-ink-2">al cierre del {fechaLarga(ultimoSaldo.fecha)}</span>
+                  </p>
+                )
+              }
+              descripcionAccesible={`Efectivo en la caja día a día en el periodo; termina en ${dinero(ultimoSaldo?.saldo ?? 0)}.`}
+              tabla={<TablaDatos columnas={['Fecha', 'Saldo']} filas={c.saldo.map((p) => [fechaConAnio(p.fecha), dinero(p.saldo)])} />}
+            >
+              {c.saldo.length ? <GraficoSaldo puntos={c.saldo} fondo={fondo} colores={colores} /> : <p className="py-10 text-center text-ink-2">Todavía no hay movimientos.</p>}
+            </MarcoGrafico>
           </div>
         </div>
 
-        {consejos.length > 0 && (
-          <div className="mt-8 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 sm:p-6">
-            <h3 className="font-serif text-xl text-emerald-950">Para tener en cuenta</h3>
-            <ul className="mt-3 divide-y divide-emerald-100">
-              {consejos.slice(0, 5).map((texto, i) => (
-                <li key={i} className="py-3 text-sm leading-relaxed text-emerald-950/80 [&_strong]:font-semibold [&_strong]:text-emerald-950">
-                  {texto}
-                </li>
-              ))}
-            </ul>
+        <div className="mt-4 grid gap-4 lg:grid-cols-12">
+          {consejos.length > 0 && (
+            <div className="lg:col-span-5">
+              <Tarjeta titulo="Para tener en cuenta" detalle="Lo que conviene mirar con estos filtros." className="h-full">
+                <ul className="divide-y divide-line">
+                  {consejos.slice(0, 5).map((consejo, i) => (
+                    <li key={i} className="flex items-start gap-3 py-3 text-sm leading-relaxed text-ink-2 first:pt-0 last:pb-0 [&_strong]:font-semibold [&_strong]:text-ink">
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-acento" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">{consejo.texto}</span>
+                      {consejo.accion && <span className="shrink-0">{consejo.accion}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </Tarjeta>
+            </div>
+          )}
+          <div className={consejos.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+            <MarcoGrafico
+              titulo="Entró y se gastó, mes a mes"
+              detalle="Lo transferido al banco no es gasto: está en la tabla."
+              descripcionAccesible="Barras por mes con lo que entró y lo que se gastó."
+              leyenda={<Leyenda elementos={[{ texto: 'Entró', color: colores.ingreso }, { texto: 'Se gastó', color: colores.gasto }]} />}
+              tabla={
+                <TablaDatos
+                  columnas={['Mes', 'Entró', 'Se gastó', 'Resultado', 'Al banco']}
+                  filas={c.flujo.map((f) => [mesLargo(f.mes), dinero(f.ingresos), dinero(f.gastos), dineroConSigno(f.resultado), dinero(f.transferencias)])}
+                />
+              }
+            >
+              <GraficoFlujo datos={c.flujo} colores={colores} />
+            </MarcoGrafico>
           </div>
-        )}
-
-        <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <MarcoGrafico
-            titulo="Saldo de la caja"
-            detalle="Efectivo al final de cada día. La línea marca desde dónde conviene transferir al banco."
-            descripcionAccesible={`Saldo de la caja en el periodo; termina en ${dinero(c.saldo.at(-1)?.saldo ?? 0)}.`}
-            tabla={<TablaDatos columnas={['Fecha', 'Saldo']} filas={c.saldo.map((p) => [fechaConAnio(p.fecha), dinero(p.saldo)])} />}
-          >
-            {c.saldo.length ? <GraficoSaldo puntos={c.saldo} fondo={fondo} colores={colores} /> : <p className="py-10 text-center text-ink-2">Todavía no hay movimientos.</p>}
-          </MarcoGrafico>
-          <MarcoGrafico
-            titulo="Entró y se gastó, mes a mes"
-            detalle="Lo transferido al banco no es gasto: está en la tabla."
-            descripcionAccesible="Barras por mes con lo que entró y lo que se gastó."
-            leyenda={<Leyenda elementos={[{ texto: 'Entró', color: colores.ingreso }, { texto: 'Se gastó', color: colores.gasto }]} />}
-            tabla={
-              <TablaDatos
-                columnas={['Mes', 'Entró', 'Se gastó', 'Resultado', 'Al banco']}
-                filas={c.flujo.map((f) => [mesLargo(f.mes), dinero(f.ingresos), dinero(f.gastos), dineroConSigno(f.resultado), dinero(f.transferencias)])}
-              />
-            }
-          >
-            <GraficoFlujo datos={c.flujo} colores={colores} />
-          </MarcoGrafico>
         </div>
       </Seccion>
 
@@ -307,12 +418,12 @@ export default function Contenido({
         <div className="grid gap-4 lg:grid-cols-2">
           <MarcoGrafico
             titulo="Por categoría"
-            detalle="Total de cada categoría y su parte de todos los gastos."
+            detalle="Cuánto se llevó cada categoría del total de gastos."
             descripcionAccesible="Gastos por categoría, de mayor a menor."
             tabla={<TablaDatos columnas={['Categoría', 'Total', 'Parte', 'Registros']} filas={c.porCategoria.map((g) => [g.categoria, dinero(g.total), `${Math.round(g.porcentaje * 100)}%`, g.cantidad])} />}
           >
             {c.porCategoria.length ? (
-              <BarrasHorizontales
+              <BarraReparto
                 filas={c.porCategoria.map((g) => ({
                   clave: g.categoria_id,
                   etiqueta: g.categoria,
@@ -341,14 +452,14 @@ export default function Contenido({
           </MarcoGrafico>
         </div>
         <div className="mt-4">
-          <Caja titulo="Los gastos más grandes" detalle="Los cinco montos más altos con estos filtros.">
+          <Tarjeta titulo="Los gastos más grandes" detalle="Los cinco montos más altos con estos filtros.">
             {c.grandes.length ? (
               <ol className="divide-y divide-line">
                 {c.grandes.map((m, i) => (
-                  <li key={m.id} className="flex items-center gap-3 py-3">
-                    <span className="w-5 shrink-0 font-serif text-lg text-muted">{i + 1}</span>
+                  <li key={m.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-suave text-sm font-semibold text-ink-2">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{m.descripcion || m.categoria}</p>
+                      <p className="truncate font-semibold">{m.descripcion || m.categoria}</p>
                       <p className="truncate text-sm text-ink-2">
                         {m.categoria}, {fechaLarga(m.fecha)}
                       </p>
@@ -360,17 +471,18 @@ export default function Contenido({
             ) : (
               <p className="text-ink-2">No hay gastos con estos filtros.</p>
             )}
-          </Caja>
+          </Tarjeta>
         </div>
       </Seccion>
 
       <Seccion id="ventas" titulo="Ventas" descripcion="Solo la categoría Venta bar. Entregas y donaciones no se cuentan aquí.">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Indicador etiqueta="Total vendido" tono="azul" valor={dinero(c.ventas.total)} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} subirEsBueno />
-          <Indicador etiqueta="Días con venta" tono="azul" valor={String(c.ventas.dias)} delta={null} subirEsBueno nota="Con al menos una venta" />
-          <Indicador etiqueta="Promedio por día" tono="azul" valor={dinero(c.ventas.promedioPorDia)} delta={null} subirEsBueno nota="Solo días con venta" />
-          <Indicador
-            tono="azul"
+          <IndicadorTarjeta icono={Coins} color="var(--ingreso)" etiqueta="Total vendido" valor={dinero(c.ventas.total)} delta={c.tPrevio ? variacion(t.ventas, c.tPrevio.ventas) : null} subirEsBueno />
+          <IndicadorTarjeta icono={CalendarDays} color="var(--ingreso)" etiqueta="Días con venta" valor={String(c.ventas.dias)} delta={null} subirEsBueno nota="Con al menos una venta" />
+          <IndicadorTarjeta icono={ChartNoAxesColumn} color="var(--ingreso)" etiqueta="Promedio por día" valor={dinero(c.ventas.promedioPorDia)} delta={null} subirEsBueno nota="Solo días con venta" />
+          <IndicadorTarjeta
+            icono={TrendingUp}
+            color="var(--ingreso)"
             etiqueta="Mejor día"
             valor={c.ventas.mejorDia ? dinero(c.ventas.mejorDia.total) : '—'}
             delta={null}
@@ -410,16 +522,16 @@ export default function Contenido({
 
       <Seccion id="banco" titulo="Banco y cierres de caja" descripcion="El efectivo que pasó a la cuenta del bar y cómo cuadró la caja al final de cada día.">
         <div className="grid gap-4 lg:grid-cols-2">
-          <Caja
+          <Tarjeta
             titulo="Transferencias al banco"
             detalle={c.transferencias.length ? `${c.transferencias.length === 1 ? '1 transferencia' : `${c.transferencias.length} transferencias`} por ${dinero(t.transferencias)}.` : undefined}
           >
             {c.transferencias.length ? (
               <ul className="divide-y divide-line">
                 {c.transferencias.map((m) => (
-                  <li key={m.id} className="flex items-baseline justify-between gap-4 py-3">
+                  <li key={m.id} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0">
-                      <p className="font-medium">{fechaLarga(m.fecha)}</p>
+                      <p className="font-semibold">{fechaLarga(m.fecha)}</p>
                       {m.descripcion && <p className="text-sm text-ink-2">{m.descripcion}</p>}
                     </div>
                     <p className="cifras shrink-0 font-semibold">{dinero(m.monto)}</p>
@@ -429,21 +541,21 @@ export default function Contenido({
             ) : (
               <p className="text-ink-2">No hubo transferencias al banco con estos filtros.</p>
             )}
-          </Caja>
-          <Caja titulo="Cierres de caja" detalle={c.cierres.length ? `Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : undefined}>
+          </Tarjeta>
+          <Tarjeta titulo="Cierres de caja" detalle={c.cierres.length ? `Cuadró ${c.cierres.length - descuadrados} de ${c.cierres.length}.` : undefined}>
             {c.cierres.length ? (
               <ul className="divide-y divide-line">
                 {c.cierres.map((ci) => (
-                  <li key={ci.id} className="flex items-start justify-between gap-4 py-3 text-sm">
+                  <li key={ci.id} className="flex items-start justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0">
                     <div className="min-w-0">
-                      <p className="font-medium">{fechaLarga(ci.fecha)}</p>
+                      <p className="font-semibold">{fechaLarga(ci.fecha)}</p>
                       <p className="text-ink-2">
                         Contado {dinero(ci.contado)}, esperado {dinero(ci.esperado)}
                       </p>
                       {ci.nota && <p className="text-ink-2">{ci.nota}</p>}
                       <p className="text-xs text-muted">{ci.registrado_por}</p>
                     </div>
-                    <div className="shrink-0 font-semibold">
+                    <div className="shrink-0">
                       <ResultadoCierre c={ci} />
                     </div>
                   </li>
@@ -452,12 +564,12 @@ export default function Contenido({
             ) : (
               <p className="text-ink-2">No hay cierres en este periodo. Se registran con "Registrar", pestaña Cierre, al final de cada día.</p>
             )}
-          </Caja>
+          </Tarjeta>
         </div>
       </Seccion>
 
       <Seccion id="historial" titulo="Historial" descripcion="Todos los movimientos con estos filtros. Para corregir un error, se anula el movimiento y se registra de nuevo.">
-        <Historial movimientos={c.filtrados} puedeAnular={puedeAnular} alAnular={setAAnular} />
+        <Historial movimientos={c.filtrados} filtros={filtros} alCambiarFiltros={alCambiarFiltros} porRevisar={c.porRevisar} anulados={c.anulados} puedeAnular={puedeAnular} alAnular={setAAnular} />
       </Seccion>
 
       <AnularDialogo
