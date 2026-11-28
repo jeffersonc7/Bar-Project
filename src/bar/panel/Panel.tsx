@@ -19,6 +19,9 @@ import { usePanel } from './usePanel'
 
 // Los gráficos se descargan aparte para que la primera pantalla abra rápido en el celular.
 const cargarContenido = () => import('../dashboard/Contenido')
+// Se empieza a descargar ya, en paralelo con la consulta del panel (antes esperaba a que llegaran los datos).
+// Si falla se ignora aquí: el lazy de abajo lo vuelve a pedir y es ahí donde se muestra el error.
+void cargarContenido().catch(() => {})
 
 const SECCIONES = [
   { id: 'resumen', texto: 'Resumen' },
