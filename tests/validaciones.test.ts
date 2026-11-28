@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deLaHora, dinero, dineroConSigno, dineroEje, fechaValida, hoyEnBar } from '../src/bar/lib/formato'
+import { deLaHora, dinero, dineroConSigno, dineroEje, fechaValida, hoyEnBar, redondear } from '../src/bar/lib/formato'
 import { leerMonto, validarClaveBar, validarFecha, validarTexto } from '../src/bar/lib/validaciones'
 
 describe('leerMonto', () => {
@@ -29,6 +29,27 @@ describe('leerMonto', () => {
     if (!r.ok) expect(r.error).toMatch(/punto decimal/)
   })
 
+  it('casos límite: $2,000.01, "1,234" (¿miles o decimal?), ".5" y vacíos con espacios', () => {
+    expect(leerMonto('2000.01').ok).toBe(false)
+    expect(leerMonto('2000.00')).toEqual({ ok: true, valor: 2000 })
+    expect(leerMonto('1,234').ok).toBe(false) // con una sola coma es decimal: 3 decimales no vale
+    expect(leerMonto('1,23')).toEqual({ ok: true, valor: 1.23 })
+    expect(leerMonto('.5').ok).toBe(false)
+    expect(leerMonto('0.5')).toEqual({ ok: true, valor: 0.5 })
+    expect(leerMonto('   ').ok).toBe(false)
+    expect(leerMonto('1e3').ok).toBe(false)
+    expect(leerMonto('12.5.3').ok).toBe(false)
+    expect(leerMonto('0.00', { permitirCero: true })).toEqual({ ok: true, valor: 0 })
+  })
+
+  it('redondeo a centavos, mitad hacia arriba (82.675 se guarda como 82.68)', () => {
+    expect(redondear(82.675)).toBe(82.68)
+    expect(redondear(1.005)).toBe(1.01)
+    expect(redondear(-82.675)).toBe(-82.68)
+    expect(redondear(-0.004)).toBe(0)
+    expect(Object.is(redondear(-0.004), 0)).toBe(true) // sin -0
+  })
+
   it('el cierre de caja admite cero y montos mayores', () => {
     expect(leerMonto('0', { permitirCero: true, maximo: 100000 })).toEqual({ ok: true, valor: 0 })
     expect(leerMonto('2500', { permitirCero: true, maximo: 100000 })).toEqual({ ok: true, valor: 2500 })
@@ -46,10 +67,12 @@ describe('validaciones', () => {
   it('fecha que no existe o es demasiado antigua', () => {
     expect(validarFecha('2026-02-31', '2026-10-27')).not.toBeNull()
     expect(validarFecha('0202-01-01', '2026-10-27')).not.toBeNull()
-    expect(validarFecha('1999-12-31', '2026-10-27')).not.toBeNull()
-    expect(validarFecha('2024-02-29', '2026-10-27')).toBeNull() // bisiesto
+    expect(validarFecha('2025-12-31', '2026-10-27')).not.toBeNull() // antes del piso fijo
+    expect(validarFecha('2026-01-01', '2026-10-27')).toBeNull()
+    expect(validarFecha('2028-02-29', '2030-01-01')).toBeNull() // bisiesto
     expect(validarFecha('2026-02-29', '2026-10-27')).not.toBeNull()
-    expect(fechaValida('2000-01-01')).toBe(true)
+    expect(fechaValida('2026-01-01')).toBe(true)
+    expect(fechaValida('2025-12-31')).toBe(false)
     expect(fechaValida('2026-13-01')).toBe(false)
   })
 
@@ -94,5 +117,12 @@ describe('formato', () => {
     // 2026-10-28 03:00 UTC todavía es 27 de octubre en Guayaquil.
     expect(hoyEnBar(new Date('2026-10-28T03:00:00Z'))).toBe('2026-10-27')
     expect(hoyEnBar(new Date('2026-10-28T06:00:00Z'))).toBe('2026-10-28')
+  })
+
+  it('el cambio de día en Ecuador es a las 05:00 UTC, al segundo', () => {
+    expect(hoyEnBar(new Date('2026-10-28T04:59:59Z'))).toBe('2026-10-27')
+    expect(hoyEnBar(new Date('2026-10-28T05:00:00Z'))).toBe('2026-10-28')
+    expect(hoyEnBar(new Date('2026-12-31T04:59:59Z'))).toBe('2026-12-30') // fin de año
+    expect(hoyEnBar(new Date('2027-01-01T05:00:00Z'))).toBe('2027-01-01')
   })
 })

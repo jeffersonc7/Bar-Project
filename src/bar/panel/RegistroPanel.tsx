@@ -26,7 +26,7 @@ function describirEnvio(e: Envio): string {
   if (e.clase === 'cierre') return `Cierre de caja del ${fechaLarga(e.cierre.fecha)}`
   const total = redondear(e.movimientos.reduce((s, m) => s + m.monto, 0))
   const nombres = [...new Set(e.movimientos.map((m) => m.categoria))].join(', ')
-  return `${nombres} por ${dinero(total)}, ${fechaCorta(e.movimientos[0].fecha)}`
+  return `${nombres} por ${dinero(total)}, ${fechaCorta(e.movimientos[0]?.fecha ?? '')}`
 }
 
 /** Cajón "Registrar": las cinco formas de registrar, con confirmación y cola sin internet. */
@@ -53,9 +53,13 @@ export function RegistroPanel({
 
   // Una PWA puede quedar abierta de un día a otro: al abrir el cajón la fecha vuelve a ser hoy.
   // ("Hacer ese cierre" cambia la fecha con el cajón ya abierto, así que no se pisa.)
+  // Y se refresca el efectivo en caja (el celular ya no consulta con la clave cada minuto).
+  const { refrescar } = caja
   useEffect(() => {
-    if (abierto) setFecha(hoyEnBar())
-  }, [abierto])
+    if (!abierto) return
+    setFecha(hoyEnBar())
+    void refrescar()
+  }, [abierto, refrescar])
 
   const actual = PESTANAS.find((t) => t.id === pestana) ?? PESTANAS[0]
   const cierrePendiente = caja.resumen?.cierre_pendiente ?? null
@@ -130,7 +134,7 @@ export function RegistroPanel({
           </dl>
 
           {caja.problemaClave && (
-            <Aviso tono={caja.bloqueada ? 'alerta' : 'error'}>
+            <Aviso tono={caja.sesionInvalida ? 'error' : 'alerta'}>
               {caja.problemaClave}
               {!caja.bloqueada && ' Lo que está por enviar no se pierde.'}
             </Aviso>
@@ -173,7 +177,7 @@ export function RegistroPanel({
 
           <section aria-labelledby="titulo-formulario" className="rounded-2xl border border-line p-5">
             <h3 id="titulo-formulario" className="font-serif text-xl">
-              {actual.titulo}
+              {actual?.titulo}
             </h3>
             {aviso && (
               <div className="mt-4">

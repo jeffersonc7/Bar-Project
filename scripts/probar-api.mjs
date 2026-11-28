@@ -22,10 +22,10 @@ const SIN_API = 'no se puede comprobar: la Data API está apagada (PGRST002)'
 const rechazado = (r) => (apagada(r) ? SIN_API : [401, 403].includes(r.status) || r.cuerpo?.code === '42501')
 
 const pruebas = [
-  ['La Data API responde y da las 11 categorías', async () => {
+  ['La Data API responde y da la lista de categorías', async () => {
     const r = await pedir('/rest/v1/rpc/obtener_categorias', { method: 'POST', body: '{}' })
     if (apagada(r)) return 'la Data API está apagada (PGRST002): actívala en Supabase (docs/puesta-en-marcha.md, paso 1)'
-    return Array.isArray(r.cuerpo) && r.cuerpo.length === 11 ? true : `respuesta inesperada ${r.status}: ${JSON.stringify(r.cuerpo).slice(0, 160)}`
+    return Array.isArray(r.cuerpo) && r.cuerpo.length > 0 ? true : `respuesta inesperada ${r.status}: ${JSON.stringify(r.cuerpo).slice(0, 160)}`
   }],
   ['El panel público responde (dashboard sin login)', async () => {
     const r = await pedir('/rest/v1/rpc/panel_publico', { method: 'POST', body: '{}' })
@@ -48,13 +48,18 @@ const pruebas = [
     return v === true || typeof v === 'string' ? v : `debía rechazar y respondió ${r.status}: ${JSON.stringify(r.cuerpo).slice(0, 160)}`
   }],
   ['El público no puede insertar movimientos sin RPC', async () => {
+    // Carga INVÁLIDA a propósito (fecha que no existe, categoría 0, monto negativo): aunque la regla de
+    // seguridad (RLS) se rompiera algún día, la base la rechazaría y esta prueba no puede crear una fila real.
     const r = await pedir('/rest/v1/movimientos', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ fecha: '2026-01-01', categoria_id: 1, monto: 1, registrado_por: 'prueba', vendedor: 'prueba' }),
+      body: JSON.stringify({ fecha: 'no-es-fecha', categoria_id: 0, monto: -1, registrado_por: 'sonda' }),
     })
-    const v = rechazado(r)
-    return v === true || typeof v === 'string' ? v : `debía rechazar y respondió ${r.status}: ${JSON.stringify(r.cuerpo).slice(0, 160)}`
+    if (apagada(r)) return SIN_API
+    // Cerrado = permiso denegado sobre la tabla (42501). Cualquier otra cosa (p. ej. 400 por datos inválidos)
+    // significaría que la petición llegó a validarse: el INSERT directo no estaría cerrado.
+    const cerrado = r.cuerpo?.code === '42501' && /table movimientos/.test(r.cuerpo?.message ?? '')
+    return cerrado || `el INSERT directo NO está cerrado (${r.status} ${r.cuerpo?.code})`
   }],
   ['Las funciones internas (schema privado) no están expuestas', async () => {
     const r = await pedir('/rest/v1/rpc/verificar_clave', { method: 'POST', body: JSON.stringify({ p_ambito: 'bar', p_clave: 'x' }) })

@@ -93,8 +93,9 @@ export function Panel() {
   const personas = useMemo(() => (datos ? personasDe(datos.movimientos) : []), [datos])
   const porRevisar = datos ? datos.movimientos.filter((m) => m.revisar && !m.anulado).length : 0
   const actualizado = panel.dataUpdatedAt ? new Date(panel.dataUpdatedAt) : null
-  const recargar = () => void cliente.invalidateQueries({ queryKey: ['panel'] })
+  const recargar = useCallback(() => void cliente.invalidateQueries({ queryKey: ['panel'] }), [cliente])
   const activos = cuantosFiltros(filtros)
+  const verTodo = useCallback(() => setFiltros({ ...filtrosIniciales(hoy), periodo: 'todo' }), [hoy])
 
   const estado: EstadoEnvio = {
     enLinea: caja.enLinea,
@@ -153,7 +154,7 @@ export function Panel() {
               netoPendiente={netoPendiente(caja.envios)}
               pendientes={caja.pendientes.length}
               puedeAnular={Boolean(sesion)}
-              alVerTodo={() => setFiltros({ ...filtrosIniciales(hoy), periodo: 'todo' })}
+              alVerTodo={verTodo}
               alAnulado={recargar}
               alVerSeccion={setSeccion}
             />

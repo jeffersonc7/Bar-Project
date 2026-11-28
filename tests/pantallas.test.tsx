@@ -121,6 +121,9 @@ describe('dashboard', () => {
       expect(html).toContain(texto)
     }
     expect(html).toContain('$30.00') // gastos del periodo sin el anulado de $99
+    expect(html).not.toContain('$129.00') // 30 + 99: así se vería si el anulado se sumara (la prueba fallaba en vacío)
+    expect(html).not.toContain('−$49.00') // 80 − 129: el resultado erróneo si se sumara el anulado
+    expect(html).toContain('+$50.00') // resultado correcto: 80 − 30
     expect(html).toContain('Duplicado') // el anulado se ve en el historial
     expect(html).toContain('Conviene transferir')
     expect(html).not.toContain('$150.00') // el fondo es solo una referencia interna: no se muestra

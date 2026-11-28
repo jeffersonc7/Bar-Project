@@ -6,6 +6,7 @@ import {
   lunesDe,
   mesesDelRango,
   mesesEntre,
+  primeraFecha,
   recortarDesde,
   rangoDe,
   resumenVentas,
@@ -80,14 +81,25 @@ describe('fechas raras no congelan los gráficos', () => {
   })
 
   it('recortarDesde lleva el inicio a la primera fecha con movimientos', () => {
-    expect(recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, cuaderno)).toEqual({ desde: '2026-02-01', hasta: '2026-10-27' })
+    expect(recortarDesde({ desde: '2026-01-01', hasta: '2026-10-27' }, cuaderno)).toEqual({ desde: '2026-02-01', hasta: '2026-10-27' })
     expect(recortarDesde({ desde: '2026-02-10', hasta: '2026-10-27' }, cuaderno)).toEqual({ desde: '2026-02-10', hasta: '2026-10-27' })
     expect(recortarDesde({ desde: null, hasta: '2026-10-27' }, cuaderno).desde).toBeNull()
-    expect(recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, [])).toEqual({ desde: '2000-01-01', hasta: '2026-10-27' })
+    expect(recortarDesde({ desde: '2026-01-01', hasta: '2026-10-27' }, [])).toEqual({ desde: '2026-01-01', hasta: '2026-10-27' })
   })
 
-  it('con "Desde" en el año 2000 y el rango recortado salen pocas filas, no miles', () => {
-    const r = recortarDesde({ desde: '2000-01-01', hasta: '2026-10-27' }, cuaderno)
+  it('un dato con fecha rota (año 0001) no estira los gráficos ni genera miles de filas', () => {
+    const roto = [mov('0001-01-01', 'Venta bar', 'ingreso', 5), ...cuaderno]
+    expect(primeraFecha(roto)).toBe('2026-02-01')
+    const todo = { desde: null, hasta: '2026-10-27' }
+    expect(mesesDelRango(todo, roto).length).toBeLessThan(12)
+    expect(ventasPorSemana(roto, todo).length).toBeLessThan(60)
+    const puntos = saldoEnRango(roto, todo)
+    expect(puntos[0]?.fecha).toBe('2026-01-01') // el dato roto queda resumido en el punto inicial
+    expect(puntos.length).toBeLessThan(20)
+  })
+
+  it('con "Desde" en el piso y el rango recortado salen pocas filas, no miles', () => {
+    const r = recortarDesde({ desde: '2026-01-01', hasta: '2026-10-27' }, cuaderno)
     expect(ventasPorSemana(cuaderno, r).length).toBeLessThan(60)
     expect(mesesDelRango(r, cuaderno).length).toBeLessThan(12)
     expect(saldoEnRango(cuaderno, r).length).toBeLessThan(10)
@@ -107,8 +119,8 @@ describe('totales y gastos', () => {
   it('gastos por categoría ordenados con porcentaje', () => {
     const g = gastosPorCategoria(cuaderno)
     expect(g.map((x) => x.categoria)).toEqual(['Compras (factura)', 'Refrigerio (pan, pasteles, colas)'])
-    expect(g[1].total).toBe(40.64)
-    expect(g[0].porcentaje + g[1].porcentaje).toBeCloseTo(1)
+    expect(g[1]?.total).toBe(40.64)
+    expect((g[0]?.porcentaje ?? 0) + (g[1]?.porcentaje ?? 0)).toBeCloseTo(1)
   })
 
   it('gastos por mes incluye meses vacíos', () => {

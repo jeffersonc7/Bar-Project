@@ -5,11 +5,23 @@ import type { Sesion } from '../registrar/tipos'
 
 export type { Sesion }
 
+/** La sesión guardada caduca: una clave que se queda para siempre en un celular perdido es un riesgo. */
+export const DIAS_DE_SESION = 14
+const DURACION_MS = DIAS_DE_SESION * 24 * 60 * 60 * 1000
+
 /** Lo guardado puede estar viejo o dañado: solo vale con nombre y clave en texto. */
 export function esSesion(x: unknown): x is Sesion {
   if (!x || typeof x !== 'object') return false
   const s = x as Record<string, unknown>
   return typeof s.nombre === 'string' && s.nombre.trim() !== '' && typeof s.clave === 'string' && s.clave !== ''
+}
+
+/** La sesión guardada, si tiene la forma correcta y no ha vencido (sin `vence` o vencida = no vale). */
+function vigente(x: unknown, ahora: number): Sesion | null {
+  if (!esSesion(x)) return null
+  const vence = (x as { vence?: unknown }).vence
+  if (typeof vence !== 'number' || !Number.isFinite(vence) || vence <= ahora) return null
+  return { nombre: x.nombre, clave: x.clave }
 }
 
 function leerTemporal(): unknown {
@@ -21,21 +33,22 @@ function leerTemporal(): unknown {
   }
 }
 
-export function leerSesion(): Sesion | null {
-  const guardada = leerGuardado<unknown>(LLAVES.sesion)
-  if (esSesion(guardada)) return guardada
-  const temporal = leerTemporal()
-  return esSesion(temporal) ? temporal : null
+export function leerSesion(ahora: number = Date.now()): Sesion | null {
+  const sesion = vigente(leerGuardado<unknown>(LLAVES.sesion), ahora) ?? vigente(leerTemporal(), ahora)
+  // Una sesión vencida o dañada se borra: así la clave no se queda guardada sin servir para nada.
+  if (!sesion) borrarSesion()
+  return sesion
 }
 
-export function guardarSesion(sesion: Sesion, recordar: boolean): void {
+export function guardarSesion(sesion: Sesion, recordar: boolean, ahora: number = Date.now()): void {
   borrarSesion()
+  const guardada = { nombre: sesion.nombre, clave: sesion.clave, vence: ahora + DURACION_MS }
   if (recordar) {
-    guardar(LLAVES.sesion, sesion)
+    guardar(LLAVES.sesion, guardada)
     return
   }
   try {
-    sessionStorage.setItem(LLAVES.sesion, JSON.stringify(sesion))
+    sessionStorage.setItem(LLAVES.sesion, JSON.stringify(guardada))
   } catch {
     // Sin almacenamiento: la sesión vive solo en memoria.
   }

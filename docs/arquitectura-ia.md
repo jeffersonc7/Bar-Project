@@ -6,10 +6,10 @@ Una sola app web (PWA) con dos áreas: `/registrar` (formulario, offline) y `/da
 
 | Capa | Elección | Por qué |
 |---|---|---|
-| Backend | **Solo Supabase**: Postgres + RPC + RLS + Realtime | Sin servidor propio; la lógica sensible (clave, validación, anular) vive en funciones SQL. |
+| Backend | **Solo Supabase**: Postgres + RPC + RLS (Realtime no se usa: el panel se refresca cada 30 s y al registrar) | Sin servidor propio; la lógica sensible (clave, validación, anular) vive en funciones SQL. |
 | Frontend | **Vite + React + TypeScript** | Ligero, buen soporte PWA. |
 | PWA / offline | `vite-plugin-pwa` (Workbox) + **Dexie** (IndexedDB) | Instalable, cola de pendientes con `id_cliente`. |
-| Estado / datos | `@supabase/supabase-js` + TanStack Query | Realtime del dashboard y reintentos. |
+| Estado / datos | `@supabase/supabase-js` + TanStack Query | Consulta del panel cada 30 s (sin Realtime), copia local y reintentos. |
 | UI | Tailwind CSS | Rápido para móvil. |
 | Gráficos | Recharts (o ECharts si hace falta más) | Barras, líneas, dona para finanzas. |
 | Pruebas | Vitest (unidad), Playwright (e2e/offline), SQL de pruebas para RPC/RLS | |

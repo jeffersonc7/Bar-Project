@@ -1,4 +1,4 @@
-import { ANIO_MINIMO, ZONA_HORARIA } from './config'
+import { FECHA_MINIMA, ZONA_HORARIA } from './config'
 
 const numero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -41,14 +41,14 @@ export function hoyEnBar(ahora: Date = new Date()): string {
   }).format(ahora)
 }
 
-/** Fecha YYYY-MM-DD que existe en el calendario (no 2026-02-31) y no es anterior a ANIO_MINIMO. */
+/** Fecha YYYY-MM-DD que existe en el calendario (no 2026-02-31) y no es anterior a FECHA_MINIMA. */
 export function fechaValida(iso: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   if (!m) return false
   const anio = Number(m[1])
   const mes = Number(m[2])
   const dia = Number(m[3])
-  if (anio < ANIO_MINIMO) return false
+  if (iso < FECHA_MINIMA) return false
   const d = new Date(Date.UTC(anio, mes - 1, dia))
   return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia
 }
@@ -65,29 +65,38 @@ const fmtDiaSemana = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'n
 
 const sinPunto = (texto: string) => texto.replace(/\./g, '')
 
+/** Formatea una fecha; si viene rota (p. ej. un año 0001 en los datos) muestra el texto tal cual en vez de tumbar la pantalla. */
+function formatear(fmt: Intl.DateTimeFormat, iso: string): string {
+  try {
+    return fmt.format(aFecha(iso))
+  } catch {
+    return iso
+  }
+}
+
 /** "29 may" */
 export function fechaCorta(iso: string): string {
-  return sinPunto(fmtDia.format(aFecha(iso)))
+  return sinPunto(formatear(fmtDia, iso))
 }
 
 /** "29 may 2026" */
 export function fechaConAnio(iso: string): string {
-  return sinPunto(fmtDiaAnio.format(aFecha(iso)))
+  return sinPunto(formatear(fmtDiaAnio, iso))
 }
 
 /** "viernes, 29 de mayo" */
 export function fechaLarga(iso: string): string {
-  return fmtDiaSemana.format(aFecha(iso))
+  return formatear(fmtDiaSemana, iso)
 }
 
 /** "2026-03" -> "mar" */
 export function mesCorto(mes: string): string {
-  return sinPunto(fmtMes.format(aFecha(`${mes}-01`)))
+  return sinPunto(formatear(fmtMes, `${mes}-01`))
 }
 
 /** "2026-03" -> "marzo de 2026" */
 export function mesLargo(mes: string): string {
-  return fmtMesAnio.format(aFecha(`${mes}-01`))
+  return formatear(fmtMesAnio, `${mes}-01`)
 }
 
 const fmtHora = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA_HORARIA })

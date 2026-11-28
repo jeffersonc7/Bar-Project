@@ -95,8 +95,8 @@ test('registra una venta y la caja se actualiza', async ({ page }) => {
   await expect(registrar.getByLabel('Monto vendido')).toHaveValue('')
 
   const [llamada] = llamadasA(sim, 'registrar_movimientos')
-  expect(llamada.cuerpo.p_registrado_por).toBe('Viviana')
-  expect((llamada.cuerpo.p_movimientos as Record<string, unknown>[])[0]).toMatchObject({ monto: 12.5, vendedor: 'Viviana', categoria_id: 1 })
+  expect(llamada?.cuerpo.p_registrado_por).toBe('Viviana')
+  expect((llamada?.cuerpo.p_movimientos as Record<string, unknown>[] | undefined)?.[0]).toMatchObject({ monto: 12.5, vendedor: 'Viviana', categoria_id: 1 })
 
   await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
   await expect(page.locator('#resumen')).toContainText('$254.18')
@@ -125,7 +125,7 @@ test('varios gastos en un envío van juntos y se validan', async ({ page }) => {
   await expect(registrar.getByText('Guardado. Ya está en el sistema.')).toBeVisible()
   const llamadas = llamadasA(sim, 'registrar_movimientos')
   expect(llamadas).toHaveLength(1)
-  expect(llamadas[0].cuerpo.p_movimientos).toHaveLength(2)
+  expect(llamadas[0]?.cuerpo.p_movimientos).toHaveLength(2)
 })
 
 test('no deja transferir más de lo que hay en caja', async ({ page }) => {
@@ -170,7 +170,7 @@ test('cierre de caja: si no cuadra pide una nota', async ({ page }) => {
   await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
   await page.getByRole('dialog', { name: '¿Guardar el cierre de caja?' }).getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(registrar.getByText('Guardado. Ya está en el sistema.')).toBeVisible()
-  expect(llamadasA(sim, 'registrar_cierre_caja')[0].cuerpo).toMatchObject({ p_contado: 240, p_nota: 'Se dio mal un cambio' })
+  expect(llamadasA(sim, 'registrar_cierre_caja')[0]?.cuerpo).toMatchObject({ p_contado: 240, p_nota: 'Se dio mal un cambio' })
 })
 
 test('con sesión se puede anular (con clave de administración)', async ({ page }) => {
@@ -268,8 +268,8 @@ test('si la clave queda bloqueada un rato, la sesión se conserva y lo registrad
 
   sim.bloqueado = false
   await page.getByRole('button', { name: /por enviar/ }).click()
+  await expect.poll(() => sim.movimientos.some((m) => m.monto === 10 && m.id >= 100), { timeout: 15_000 }).toBe(true)
   await expect(page.getByRole('button', { name: /por enviar/ })).toHaveCount(0, { timeout: 15_000 })
-  expect(sim.movimientos.some((m) => m.monto === 10 && m.id >= 100)).toBe(true)
 })
 
 test('con una clave rechazada de verdad sí se pide entrar de nuevo', async ({ page }) => {
@@ -324,14 +324,14 @@ test('un año tecleado a medias en "Desde" no congela el panel', async ({ page }
   const filtros = await abrirFiltros(page)
   await filtros.getByRole('radiogroup', { name: 'Periodo' }).getByText('Fechas', { exact: true }).click()
   await filtros.getByLabel('Desde').fill('0002-05-01')
-  await filtros.getByLabel('Desde').fill('2000-01-01')
+  await filtros.getByLabel('Desde').fill('2026-01-01')
   if (esMovil(page)) await filtros.getByRole('button', { name: 'Ver resultados' }).click()
   await expect(page.locator('#resumen')).toContainText('$241.68')
   await expect(page.locator('#historial')).toContainText('Factura 123')
   // Los dos campos de fecha no dejan cruzarse.
   const f2 = await abrirFiltros(page)
-  await expect(f2.getByLabel('Desde')).toHaveAttribute('min', '2000-01-01')
-  await expect(f2.getByLabel('Hasta')).toHaveAttribute('min', '2000-01-01')
+  await expect(f2.getByLabel('Desde')).toHaveAttribute('min', '2026-01-01')
+  await expect(f2.getByLabel('Hasta')).toHaveAttribute('min', '2026-01-01')
 })
 
 test('si el contenido no se descarga, avisa y deja reintentar', async ({ page }) => {
@@ -418,4 +418,32 @@ test('el cliente de Supabase no usa Auth: sin sesión guardada, sin bloqueos de 
   expect(await page.evaluate(() => (window as unknown as { __locks: number }).__locks)).toBe(0)
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sb-')))).toEqual([])
   expect(sim.llamadas.every((l) => !l.fn.startsWith('auth'))).toBe(true)
+})
+
+test('sin nada por enviar no se consulta con la clave cada minuto; con pendientes sí se reintenta; al abrir el cajón se refresca la caja', async ({ page }) => {
+  const sim = await simularSupabase(page)
+  await page.clock.install()
+  const registrar = await abrirRegistro(page)
+  await expect(registrar.getByText('$241.68').first()).toBeVisible()
+  const antes = llamadasA(sim, 'resumen_caja').length
+
+  await page.clock.fastForward(130_000)
+  await page.waitForTimeout(500)
+  expect(llamadasA(sim, 'resumen_caja')).toHaveLength(antes) // el reloj no dispara consultas con la clave
+
+  // Refresco al abrir: otra persona registró $10 mientras tanto.
+  await registrar.getByRole('button', { name: 'Cerrar registrar' }).click()
+  sim.movimientos.push(movimientoDePrueba(900, hoyEnBar(), 1, 10, { vendedor: 'Anahí' }))
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await expect(registrar.getByText('$251.68').first()).toBeVisible()
+
+  // Con algo por enviar (clave bloqueada un rato) sí se reintenta cada minuto.
+  sim.bloqueado = true
+  await registrar.getByLabel('Monto vendido').fill('5')
+  await registrar.getByRole('button', { name: 'Revisar y guardar' }).click()
+  await page.getByRole('dialog', { name: '¿Guardar esta venta?' }).getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(registrar.getByText('Por enviar', { exact: true })).toBeVisible()
+  const intentos = llamadasA(sim, 'registrar_movimientos').length
+  await page.clock.fastForward(65_000)
+  await expect.poll(() => llamadasA(sim, 'registrar_movimientos').length).toBeGreaterThan(intentos)
 })

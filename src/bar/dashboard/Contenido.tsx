@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { dinero, dineroConSigno, fechaConAnio, fechaLarga, mesLargo } from '../lib/formato'
 import type { Panel } from '../lib/rpc'
@@ -136,7 +136,7 @@ function ResultadoCierre({ c }: { c: Cierre }) {
 }
 
 /** Se carga aparte (lazy) desde el panel: los gráficos no pesan en la primera pantalla. */
-export default function Contenido({
+export default memo(function Contenido({
   panel,
   filtros,
   hoy,
@@ -245,7 +245,7 @@ export default function Contenido({
 
   return (
     <div ref={raiz} className="space-y-14 sm:space-y-16">
-      <Seccion id="resumen" titulo="Así va la caja hoy" antes={textoRango(rango)} principal>
+      <Seccion id="resumen" titulo="Así va la caja" antes={textoRango(rango)} principal>
         {(avisoAnulado || (sinDatos && c.ultima)) && (
           <div className="mb-6 space-y-3">
             {avisoAnulado && <Aviso tono="ok">Movimiento anulado. Ya no cuenta para la caja ni para los gráficos.</Aviso>}
@@ -501,4 +501,4 @@ export default function Contenido({
       />
     </div>
   )
-}
+})

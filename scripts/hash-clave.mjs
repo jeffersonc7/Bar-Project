@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs'
 
 const esAdmin = process.argv[2] === 'admin'
 const llave = esAdmin ? 'clave_admin_hash' : 'clave_bar_hash'
+const ambito = esAdmin ? 'admin' : 'bar'
 const nombre = esAdmin ? 'clave de administración' : 'clave del bar'
 
 const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
@@ -51,4 +52,8 @@ if (esAdmin && clave.length < 6) {
 const hash = bcrypt.hashSync(clave, 10).replace(/^\$2[by]\$/, '$2a$')
 
 console.log(`\nPega esto en Supabase > SQL Editor y ejecútalo:\n`)
-console.log(`update public.ajustes set valor = '${hash}', actualizado_en = now() where clave = '${llave}';\n`)
+console.log(`update public.ajustes set valor = '${hash}', actualizado_en = now() where clave = '${llave}' returning clave;`)
+console.log(`-- Sin esta segunda línea, los celulares abiertos con la clave vieja siguen sumando intentos fallidos y bloquean el bar.`)
+console.log(`-- (necesita la migración vigilancia_claves, que añade la columna "bloqueos")`)
+console.log(`update privado.intentos_clave set fallos = 0, bloqueos = 0, bloqueado_hasta = null where ambito = '${ambito}' returning ambito;\n`)
+console.log('Debe responder una fila por cada línea (si alguna sale vacía, esa línea no cambió nada).\n')

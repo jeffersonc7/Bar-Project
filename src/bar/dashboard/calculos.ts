@@ -1,5 +1,5 @@
 // Agregaciones del dashboard. Funciones puras (sin Supabase ni navegador): se prueban en tests/.
-import { CATEGORIA_VENTA } from '../lib/config'
+import { CATEGORIA_VENTA, FECHA_MINIMA } from '../lib/config'
 import { redondear } from '../lib/formato'
 import type { TipoCategoria } from '../lib/rpc'
 
@@ -57,7 +57,7 @@ export interface Rango {
 
 /** "2026-03" + n meses */
 export function sumarMeses(mes: string, n: number): string {
-  const [anio, m] = mes.split('-').map(Number)
+  const [anio = 0, m = 1] = mes.split('-').map(Number)
   const total = anio * 12 + (m - 1) + n
   // Año a 4 dígitos: con "2-05" la comparación de textos de mesesEntre dejaba de ser fiable.
   return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`
@@ -88,8 +88,9 @@ export function rangoDe(periodo: Periodo, hoy: string): Rango {
   return { desde: `${sumarMeses(hoy.slice(0, 7), -(meses - 1))}-01`, hasta: hoy }
 }
 
+/** Primera fecha con movimientos; ignora las anteriores a FECHA_MINIMA (datos rotos que dispararían miles de meses/semanas). */
 export function primeraFecha(movs: { fecha: string }[]): string | null {
-  return movs.reduce<string | null>((min, m) => (min === null || m.fecha < min ? m.fecha : min), null)
+  return movs.reduce<string | null>((min, m) => (m.fecha >= FECHA_MINIMA && (min === null || m.fecha < min) ? m.fecha : min), null)
 }
 
 export function ultimaFecha(movs: { fecha: string }[]): string | null {
@@ -109,7 +110,8 @@ export function recortarDesde(r: Rango, movs: { fecha: string }[]): Rango {
 /** Meses a mostrar en los gráficos mensuales (incluye meses sin movimiento). */
 export function mesesDelRango(r: Rango, movs: Movimiento[]): string[] {
   const hasta = r.hasta.slice(0, 7)
-  const desde = (r.desde ?? primeraFecha(movs) ?? r.hasta).slice(0, 7)
+  const inicio = r.desde ?? primeraFecha(movs) ?? r.hasta
+  const desde = (inicio < FECHA_MINIMA ? FECHA_MINIMA : inicio).slice(0, 7)
   return mesesEntre(desde, hasta)
 }
 
@@ -251,12 +253,13 @@ export function saldoDiario(movs: Movimiento[]): PuntoSaldo[] {
 export function saldoEnRango(movs: Movimiento[], r: Rango): PuntoSaldo[] {
   const todos = saldoDiario(movs)
   if (!todos.length) return []
-  const desde = r.desde
+  // Sin "desde", los días anteriores al piso (datos rotos) se resumen en un punto inicial en vez de estirar el eje.
+  const desde = r.desde ?? ((todos[0]?.fecha ?? FECHA_MINIMA) < FECHA_MINIMA ? FECHA_MINIMA : null)
   const dentro = todos.filter((p) => (desde === null || p.fecha >= desde) && p.fecha <= r.hasta)
   let puntos = dentro
   if (desde !== null && dentro[0]?.fecha !== desde) {
     const anteriores = todos.filter((p) => p.fecha < desde)
-    const inicial = anteriores.length ? anteriores[anteriores.length - 1].saldo : 0
+    const inicial = anteriores.at(-1)?.saldo ?? 0
     puntos = [{ fecha: desde, saldo: inicial }, ...dentro]
   }
   const ultimo = puntos[puntos.length - 1]

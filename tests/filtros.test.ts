@@ -57,8 +57,8 @@ describe('fechas escritas a mano', () => {
 
   it('un año a medio teclear (0002-05-01) no cuenta: "Desde" vuelve a "todo"', () => {
     expect(rangoDeFiltros(personalizado('0002-05-01', hoy), hoy)).toEqual({ desde: null, hasta: hoy })
-    expect(rangoDeFiltros(personalizado('1999-12-31', hoy), hoy).desde).toBeNull()
-    expect(rangoDeFiltros(personalizado('2000-01-01', hoy), hoy).desde).toBe('2000-01-01')
+    expect(rangoDeFiltros(personalizado('2025-12-31', hoy), hoy).desde).toBeNull() // antes del piso (2026-01-01)
+    expect(rangoDeFiltros(personalizado('2026-01-01', hoy), hoy).desde).toBe('2026-01-01')
   })
 
   it('un "Hasta" imposible vuelve a hoy', () => {

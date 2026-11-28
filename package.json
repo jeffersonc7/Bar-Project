@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bash scripts/con-node22.sh vite",
     "dev:red": "bash scripts/con-node22.sh vite --host",
-    "build": "bash scripts/con-node22.sh vite build",
+    "build": "bash scripts/con-node22.sh tsc --noEmit && bash scripts/con-node22.sh vite build",
     "preview": "bash scripts/con-node22.sh vite preview --host",
     "typecheck": "bash scripts/con-node22.sh tsc --noEmit",
     "test": "bash scripts/con-node22.sh vitest run",
@@ -34,6 +34,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "bcryptjs": "3.0.3",
+    "fake-indexeddb": "6.2.8",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vite": "7.3.7",

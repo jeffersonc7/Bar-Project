@@ -25,12 +25,7 @@ function consultaMedia(consulta: string) {
   }
 }
 
-const oscuro = consultaMedia('(prefers-color-scheme: dark)')
 const menosMovimiento = consultaMedia('(prefers-reduced-motion: reduce)')
-
-export function useModoOscuro(): boolean {
-  return useSyncExternalStore(oscuro.suscribir, oscuro.leer, () => false)
-}
 
 export function useMenosMovimiento(): boolean {
   return useSyncExternalStore(menosMovimiento.suscribir, menosMovimiento.leer, () => false)

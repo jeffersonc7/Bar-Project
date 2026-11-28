@@ -96,6 +96,9 @@ export function esProblemaDeClave(codigo: string): boolean {
   return CODIGOS_DE_CLAVE.has(codigo)
 }
 
+/** Solo una clave incorrecta cierra la sesión; el bloqueo temporal o la clave sin configurar conservan sesión y cola. */
+export const claveRechazada = (codigo: string): boolean => codigo === 'clave_invalida'
+
 export function mensajeDeClave(respuesta: RespuestaError): string {
   switch (respuesta.codigo) {
     case 'clave_invalida':

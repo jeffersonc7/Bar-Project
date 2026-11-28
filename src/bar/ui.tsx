@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
-import { CircleCheck, Clock, Info, TriangleAlert, WifiOff } from 'lucide-react'
+import { CircleCheck, Clock, Info, TriangleAlert } from 'lucide-react'
 
 /* ---------- Íconos (Lucide; decorativos: van junto a un texto que los explica) ---------- */
 
@@ -9,7 +9,6 @@ const claseIcono = (className = 'size-4') => `shrink-0 ${className}`
 export const IconoAlerta = ({ className }: PropsIcono) => <TriangleAlert aria-hidden="true" className={claseIcono(className)} />
 export const IconoOk = ({ className }: PropsIcono) => <CircleCheck aria-hidden="true" className={claseIcono(className)} />
 export const IconoReloj = ({ className }: PropsIcono) => <Clock aria-hidden="true" className={claseIcono(className)} />
-export const IconoSinConexion = ({ className }: PropsIcono) => <WifiOff aria-hidden="true" className={claseIcono(className)} />
 export const IconoInfo = ({ className }: PropsIcono) => <Info aria-hidden="true" className={claseIcono(className)} />
 
 /* ---------- Botón ---------- */
@@ -296,13 +295,5 @@ export function Cajon({
     >
       {abierto && children}
     </dialog>
-  )
-}
-
-export function Cargando({ texto }: { texto: string }) {
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-paper px-4 text-ink-2" role="status">
-      {texto}
-    </div>
   )
 }

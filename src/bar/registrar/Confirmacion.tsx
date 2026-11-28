@@ -37,7 +37,7 @@ function Contenido({ borrador }: { borrador: Borrador }) {
   const total = redondear(movimientos.reduce((s, m) => s + m.monto, 0))
   return (
     <>
-      <p className="text-ink-2">{fechaLarga(movimientos[0].fecha)}</p>
+      <p className="text-ink-2">{fechaLarga(movimientos[0]?.fecha ?? '')}</p>
       <ul className="mt-2 divide-y divide-line border-y border-line">
         {movimientos.map((m) => {
           const detalle = [m.vendedor && `Vendió ${m.vendedor}`, m.descripcion].filter(Boolean).join('. ')

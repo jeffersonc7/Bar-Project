@@ -39,7 +39,7 @@ npm run dev        # http://localhost:5173
 
 Al abrir, si los últimos 3 meses no tienen movimientos (tu cuaderno termina en mayo), el panel arranca en "Todo" en vez de mostrar $0.00.
 
-No hace falta `.env`: la URL del proyecto y la clave **publicable** (pública por diseño) están en `src/bar/lib/supabase.ts`. Para apuntar a otro proyecto, crea un `.env` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Nunca pongas la `service_role` / secret key en el frontend.
+No hace falta `.env`: la URL del proyecto y la clave **publicable** (pública por diseño) están en `src/bar/lib/supabase.ts`. Para apuntar a otro proyecto, copia `.env.example` a `.env` y pon `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Nunca pongas la `service_role` / secret key en el frontend.
 
 `npm run dev:red` la abre en la red local para probar desde un celular, pero sin HTTPS el celular no instala la app ni la deja funcionar sin internet.
 
@@ -47,7 +47,7 @@ No hace falta `.env`: la URL del proyecto y la clave **publicable** (pública po
 
 La PWA necesita HTTPS. `npm run build` deja todo en `dist/`; cualquier hosting estático sirve (Vercel, Netlify, Cloudflare Pages).
 
-Cabeceras de seguridad (HSTS, CSP, anti-iframe, etc.): ya vienen en `public/_headers` (Netlify y Cloudflare Pages) y en `vercel.json` (Vercel). Si cambias el proyecto de Supabase, actualiza `connect-src` en los dos. Nunca publiques con `npm run dev`: sirve el código fuente y no es para internet.
+Cabeceras de seguridad (HSTS, CSP, anti-iframe, etc.): ya vienen en `public/_headers` (Netlify y Cloudflare Pages) y en `vercel.json` (Vercel). Si cambias el proyecto de Supabase, actualiza `connect-src` en los dos (la CSP es idéntica en ambos archivos; no incluye `wss://` porque Realtime no se usa; `tests/seguridad.test.ts` y `tests/e2e/csp.spec.ts` la vigilan). Nunca publiques con `npm run dev`: sirve el código fuente y no es para internet.
 
 Vigilar intentos de clave (SQL Editor): `select * from privado.registro_intentos order by momento desc limit 50;` muestra aciertos y fallos con IP y navegador; `select * from privado.intentos_clave;` muestra si hay un bloqueo activo y cuántos intentos se rechazaron durante bloqueos. Muchos fallos seguidos desde una IP que no es del bar = alguien probando claves: cambia la clave con `npm run clave`.
 

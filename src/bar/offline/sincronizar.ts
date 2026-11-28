@@ -2,6 +2,7 @@ import { dinero, dineroConSigno } from '../lib/formato'
 import {
   enviarCierre,
   enviarMovimientos,
+  claveRechazada,
   ErrorDeConexion,
   esProblemaDeClave,
   type CierreOk,
@@ -13,8 +14,9 @@ import { baseLocal, type Envio } from './baseLocal'
 export interface ResultadoSincronizacion {
   enviados: number
   /** null = se procesó toda la cola. */
-  detenido: null | 'conexion' | 'clave'
-  /** Con detenido = 'clave': el código del servidor (clave_invalida, clave_no_configurada o bloqueado). */
+  /** 'clave' = el servidor rechazó la clave (hay que entrar de nuevo); 'bloqueado' = bloqueo temporal o clave sin configurar (se conserva todo). */
+  detenido: null | 'conexion' | 'clave' | 'bloqueado'
+  /** Con 'clave' o 'bloqueado': el código del servidor (clave_invalida, clave_no_configurada o bloqueado). */
   codigo?: string
   mensaje?: string
 }
@@ -53,7 +55,7 @@ async function procesar(clave: string): Promise<ResultadoSincronizacion> {
     }
     // Con la clave mal no tiene sentido seguir: se conserva todo para reenviar con la clave nueva.
     if (esProblemaDeClave(respuesta.codigo)) {
-      return { enviados, detenido: 'clave', codigo: respuesta.codigo, mensaje: respuesta.mensaje }
+      return { enviados, detenido: claveRechazada(respuesta.codigo) ? 'clave' : 'bloqueado', codigo: respuesta.codigo, mensaje: respuesta.mensaje }
     }
     // El servidor rechazó este envío (validación): se marca para que la persona lo revise.
     await baseLocal.envios.update(envio.id, { estado: 'error', error: explicar(respuesta) })

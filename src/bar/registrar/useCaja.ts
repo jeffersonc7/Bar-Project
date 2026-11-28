@@ -5,7 +5,7 @@ import { LLAVES, guardar, leerGuardado } from '../lib/almacen'
 import { useEnLinea } from '../lib/hooks'
 import { nuevoId } from '../lib/ids'
 import { conLimite } from '../lib/tiempo'
-import { esProblemaDeClave, mensajeDeClave, obtenerCategorias, obtenerResumen, type Categoria, type Resumen } from '../lib/rpc'
+import { claveRechazada, esProblemaDeClave, mensajeDeClave, obtenerCategorias, obtenerResumen, type Categoria, type Resumen } from '../lib/rpc'
 import { baseLocal, type Envio } from '../offline/baseLocal'
 import { pedirAlmacenamientoPersistente } from '../offline/almacenamiento'
 import { sincronizar } from '../offline/sincronizar'
@@ -23,8 +23,8 @@ interface ProblemaClave {
   mensaje: string
 }
 
-/** Solo estos dos casos significan "entra de nuevo"; un bloqueo temporal conserva la sesión. */
-const cierraSesion = (p: ProblemaClave | null) => p !== null && p.codigo !== 'bloqueado'
+/** Solo una clave incorrecta significa "entra de nuevo"; el bloqueo temporal y la clave sin configurar conservan sesión y cola. */
+const cierraSesion = (p: ProblemaClave | null) => p !== null && claveRechazada(p.codigo)
 
 function problemaDe(codigo: string, mensaje: string | undefined): ProblemaClave {
   if (codigo === 'bloqueado') return { codigo, mensaje: MENSAJE_BLOQUEADO }
@@ -69,7 +69,7 @@ export function useCaja(sesion: Sesion | null) {
     try {
       const r = await sincronizar(clave)
       enviados = r.enviados
-      if (r.detenido === 'clave') setProblema(problemaDe(r.codigo ?? 'clave_invalida', r.mensaje))
+      if (r.detenido === 'clave' || r.detenido === 'bloqueado') setProblema(problemaDe(r.codigo ?? 'clave_invalida', r.mensaje))
     } catch {
       // Error inesperado de IndexedDB: se reintenta en el próximo ciclo.
     } finally {
@@ -86,13 +86,17 @@ export function useCaja(sesion: Sesion | null) {
     if (enLinea) void enviarPendientes()
   }, [enLinea, enviarPendientes])
 
-  // Reintento periódico (y para ver lo que registran los demás).
+  // Reintento periódico, SOLO si hay algo por enviar. Cada consulta lleva la clave del bar: hacerla cada
+  // minuto desde todos los celulares abiertos gastaba el límite de intentos y llenaba el registro del servidor.
+  // Lo que registran los demás se ve por el panel público (sin clave); el resumen se refresca al abrir el cajón.
+  const hayPendientes = envios.some((e) => e.estado === 'pendiente')
   useEffect(() => {
+    if (!hayPendientes) return
     const t = window.setInterval(() => {
       if (navigator.onLine) void enviarPendientes()
     }, CADA_MINUTO)
     return () => window.clearInterval(t)
-  }, [enviarPendientes])
+  }, [hayPendientes, enviarPendientes])
 
   const guardarBorrador = useCallback(
     async (b: Borrador): Promise<ResultadoGuardado> => {
@@ -152,6 +156,7 @@ export function useCaja(sesion: Sesion | null) {
     sesionInvalida: cierraSesion(problema),
     bloqueada: problema?.codigo === 'bloqueado',
     enviarPendientes,
+    refrescar,
     guardar: guardarBorrador,
     descartar,
   }
